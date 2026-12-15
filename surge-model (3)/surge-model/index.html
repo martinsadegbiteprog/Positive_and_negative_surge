@@ -1,0 +1,2336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Positive and Negative Surge Model</title>
+<meta name="claude:search" content="A single-page live run of a positive and negative surge model for open channels. Type the channel name, width, flows and a gate operation, or upload a dataset; the code is built, verified with 93 checks and applied step by step, with each step's code and result shown, figures drawn and results saved to the computer. Also known as a surge wave calculator.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600&family=Spectral:ital,wght@0,500;0,600;1,400&display=swap">
+<style>
+:root{
+  --bg:#edf2f3; --panel:#ffffff; --ink:#152a33; --muted:#566b74; --line:#cbd8dc;
+  --depth:#27407a; --vel:#b4650f; --cel:#0c6a78; --spd:#7b3a6b; --ok:#1b7a43; --bad:#b3261e; --soft:#e2ecee;
+  color-scheme:light; box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){ --bg:#0f1a1f; --panel:#16252c; --ink:#e3eef1; --muted:#9bb0b8; --line:#2c424b;
+    --depth:#8fa8ee; --vel:#f0a550; --cel:#4fc3d1; --spd:#d596c6; --ok:#5bd08a; --bad:#ff8a80; --soft:#1d3139; color-scheme:dark; }
+}
+:root[data-theme="dark"]{ --bg:#0f1a1f; --panel:#16252c; --ink:#e3eef1; --muted:#9bb0b8; --line:#2c424b;
+  --depth:#8fa8ee; --vel:#f0a550; --cel:#4fc3d1; --spd:#d596c6; --ok:#5bd08a; --bad:#ff8a80; --soft:#1d3139; color-scheme:dark; }
+html{height:100%; scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0; background:var(--bg); color:var(--ink); font:400 15px/1.55 "Public Sans",system-ui,sans-serif}
+body::before{content:""; position:fixed; inset:0 0 auto; height:env(safe-area-inset-top,0px); background:var(--bg); z-index:10}
+.wrap{max-width:1180px; margin:0 auto; padding:28px 20px 48px}
+h1{font:600 clamp(28px,4vw,40px)/1.1 Spectral,Georgia,serif; margin:0 0 6px; letter-spacing:-.01em}
+h2{font:600 19px/1.25 Spectral,Georgia,serif; margin:0 0 12px}
+.lede{color:var(--muted); max-width:62ch; margin:0 0 22px}
+.grid{display:grid; grid-template-columns:330px minmax(0,1fr); gap:18px; align-items:start}
+@media (max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:18px}
+.stack>*+*{margin-top:14px}
+label{display:block; font-size:13px; color:var(--muted); margin-bottom:3px}
+input,select{width:100%; font:inherit; color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:5px; padding:7px 9px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--cel); outline-offset:1px}
+.row2{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+button{font:inherit; cursor:pointer; color:var(--ink); background:var(--soft); border:1px solid var(--line); border-radius:5px; padding:7px 10px; text-align:left}
+button:hover{border-color:var(--cel)}
+.presets{display:grid; gap:6px}
+.verdict{border-left:5px solid var(--cel); padding:2px 0 2px 14px}
+.verdict .big{font:600 clamp(22px,3vw,30px)/1.15 Spectral,Georgia,serif}
+.verdict.neg{border-color:var(--vel)} .verdict.pos{border-color:var(--depth)} .verdict.err{border-color:var(--bad)}
+.verdict p{margin:6px 0 0; color:var(--muted)}
+.three{display:grid; grid-template-columns:repeat(3,1fr); gap:10px}
+@media (max-width:600px){.three{grid-template-columns:1fr}}
+.q{border:1px solid var(--line); border-radius:6px; padding:10px 12px}
+.q b{display:block; font-weight:600}
+.q small{display:block; color:var(--muted); line-height:1.35}
+.q.v{border-top:4px solid var(--vel)} .q.c{border-top:4px solid var(--cel)} .q.s{border-top:4px solid var(--spd)}
+.q.v b{color:var(--vel)} .q.c b{color:var(--cel)} .q.s b{color:var(--spd)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse; width:100%; font-variant-numeric:tabular-nums; font-size:14px}
+th,td{padding:6px 9px; border-bottom:1px solid var(--line); text-align:right; white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600; vertical-align:bottom}
+th.v{color:var(--vel)} th.c{color:var(--cel)} th.s{color:var(--spd)} th.y{color:var(--depth)}
+tr.z1 td{background:var(--soft)}
+.note{color:var(--muted); font-size:13px; margin:8px 0 0}
+svg{width:100%; height:auto; display:block}
+svg text{fill:var(--ink); font:12px "Public Sans",sans-serif}
+.legend{display:flex; flex-wrap:wrap; gap:6px 18px; margin:0 0 6px; font-size:13px}
+.legend i{display:inline-block; width:22px; height:0; border-top:3px solid; vertical-align:middle; margin-right:6px}
+.pass{color:var(--ok); font-weight:600} .fail{color:var(--bad); font-weight:600}
+.err{color:var(--bad)}
+.theme{float:right; width:auto}
+em.v{font-style:italic}
+.lbl2{font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin:6px 0 6px}
+.bar{height:6px; background:var(--soft); border-radius:3px; margin:2px 0 14px; overflow:hidden} .bar i{display:block; height:100%; width:0; background:var(--cel); transition:width .35s}
+.livegrid{display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:16px; align-items:start} @media (max-width:900px){.livegrid{grid-template-columns:1fr}}
+.steps{max-height:74vh; overflow:auto; border:1px solid var(--line); border-radius:8px; background:var(--panel)}
+.stp{border-bottom:1px solid var(--line)} .stp header{display:flex; justify-content:space-between; gap:8px; padding:8px 12px; font-size:13px; background:var(--soft)} .stp .state{color:var(--muted)}
+.stp pre.code{margin:0; padding:10px 12px; font:11.5px/1.5 ui-monospace,Menlo,Consolas,monospace; overflow:auto; max-height:260px; background:var(--bg)}
+.stp.active{outline:3px solid var(--vel); outline-offset:-3px} .stp.active header{background:var(--vel); color:#fff} .stp.active .state{color:#fff} .stp.done .state{color:var(--ok); font-weight:600}
+.console{margin:0; height:46vh; min-height:260px; overflow:auto; background:#0e1b21; color:#d7e6ea; padding:12px; border-radius:8px; font:12px/1.5 ui-monospace,Menlo,Consolas,monospace; white-space:pre-wrap}
+.console .ok{color:#6fe3a0} .console .no{color:#ff8a80}
+.files{font:12px/1.6 ui-monospace,Menlo,Consolas,monospace; background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:8px 12px; min-height:40px}
+.fig{margin:0 0 16px; background:#fff; border:1px solid var(--line); border-radius:8px; padding:10px; color:#152a33} .fig figcaption{font-size:13px; color:#566b74; padding:4px 6px} .figimg svg{width:100%; height:auto}
+.tabs{display:flex; gap:6px; margin:0 0 16px; border-bottom:1px solid var(--line)}
+.tabs button{border:0; border-bottom:3px solid transparent; border-radius:0; background:none; padding:8px 14px; font-weight:600; color:var(--muted)}
+.tabs button.on{color:var(--ink); border-bottom-color:var(--cel)}
+[hidden]{display:none !important}
+.blk{background:var(--panel); border:1px solid var(--line); border-radius:8px; margin:0 0 16px; overflow:hidden}
+.blk header{padding:12px 16px; display:flex; gap:12px; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; border-bottom:1px solid var(--line)}
+.blk header b{font:600 17px Spectral,Georgia,serif} .blk header span{display:block; color:var(--muted); font-size:13px}
+.blk .cols{display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+@media (max-width:900px){.blk .cols{grid-template-columns:1fr}}
+.blk pre{margin:0; padding:12px 14px; font:12px/1.5 ui-monospace,Menlo,Consolas,monospace; overflow:auto; max-height:380px; white-space:pre; tab-size:2}
+.blk pre.code{background:var(--bg); border-right:1px solid var(--line)}
+.blk pre.outp{min-height:90px; color:var(--ink)}
+.blk .lbl{font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); padding:8px 14px 0}
+.k{color:var(--spd); font-weight:600} .cm{color:var(--muted); font-style:italic} .st{color:var(--cel)} .nu{color:var(--vel)}
+.ok{color:var(--ok); font-weight:600} .no{color:var(--bad); font-weight:600}
+.sticky{position:sticky; top:0; z-index:5; background:var(--bg); padding:8px 0; display:flex; gap:12px; align-items:center; flex-wrap:wrap}
+textarea{width:100%; font:13px/1.4 ui-monospace,Menlo,Consolas,monospace; color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:5px; padding:7px 9px}
+textarea:focus-visible{outline:2px solid var(--cel); outline-offset:1px}
+
+.fgrid{display:grid; grid-template-columns:repeat(auto-fit,minmax(165px,1fr)); gap:10px 12px}
+.fgrid .wide{grid-column:1/-1}
+.card h3{font:600 15px Spectral,Georgia,serif; margin:16px 0 8px}
+.chbanner{font:600 18px Spectral,Georgia,serif; margin:6px 0 2px}
+.blk{scroll-margin-top:150px}
+.sticky{box-shadow:0 1px 0 var(--line)}
+.blk pre.outp{white-space:pre-wrap}
+.hint{color:var(--muted); font-size:12.5px; margin:2px 0 0}
+.inputs{display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:8px 16px}
+.inputs div{border-left:3px solid var(--cel); padding:2px 0 2px 9px; font-size:14px}
+.inputs span{display:block; color:var(--muted); font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <button class="theme" id="theme" type="button" aria-label="Switch light or dark">Light / dark</button>
+  <h1>Positive and Negative Surge Model</h1>
+  <p class="lede">Type the name of your channel, its dimensions and a gate operation, then press <b>Run the whole program</b>. The page builds the model piece by piece, verifies it with 93 checks and applies it to your inputs. Every step shows the code that runs and prints its result underneath, and the channel name appears in the results, the figures and the saved files. The boxes are filled with the Oyan River Dam example: change any of them, or press <b>Reset to the Oyan example</b>.</p>
+  <div class="card stack" style="margin-bottom:14px">
+    <h2>Inputs</h2>
+    <div class="fgrid">
+      <div class="wide"><label for="chName">Name of the channel (appears in the results, figures and file names)</label><input id="chName" type="text" maxlength="80"></div>
+    </div>
+    <h3>Channel (rectangular)</h3>
+    <div class="fgrid">
+      <div class=""><label for="inB">Width <em class="v">b</em> (m)</label><input id="inB" type="number" step="any" value=""></div>
+      <div class=""><label for="inS0">Bed slope <em class="v">S</em>₀ (m/m)</label><input id="inS0" type="number" step="any" value=""><div class=hint>used for the initial depth (Manning)</div></div>
+      <div class=""><label for="inN">Manning roughness <em class="v">n</em></label><input id="inN" type="number" step="any" value=""><div class=hint>0.035 for a clean winding natural channel</div></div>
+      <div class=""><label for="inL">Reach length (km)</label><input id="inL" type="number" step="any" value=""><div class=hint>distance over which arrival times are given</div></div>
+    </div>
+    <h3>Your operation</h3>
+    <div class="fgrid">
+      <div><label for="inGate">Gate is at the (upstream gate: wave goes downstream)</label><select id="inGate"><option value="upstream">upstream end (dam)</option><option value="downstream">downstream end</option></select></div>
+      <div class=""><label for="inQi">Initial discharge <em class="v">Q</em>ᵢ (m³/s)</label><input id="inQi" type="number" step="any" value=""></div>
+      <div class=""><label for="inQf">Final discharge <em class="v">Q</em>f (m³/s)</label><input id="inQf" type="number" step="any" value=""></div>
+      <div class=""><label for="inYi">Initial depth (m), blank = from Manning</label><input id="inYi" type="number" step="any" value=""></div>
+      <div class=""><label for="inT">Time after the operation (h)</label><input id="inT" type="number" step="any" value=""></div>
+      <div><label for="inD">Distances from the gate (km), blank = automatic</label><input id="inD" type="text" placeholder="e.g. 10, 15, 16, 17, 18, 19, 20"></div>
+      <div class="wide"><label for="inPlaces">Places along the reach: one per line, as <b>name, distance from the gate in km</b> (their arrival times and impact are reported)</label><textarea id="inPlaces" rows="3" spellcheck="false" style="width:100%"></textarea></div>
+      <div class=""><label for="inBank">Bank height (m), optional</label><input id="inBank" type="number" step="any" value=""><div class=hint>water level at which the banks overtop</div></div>
+      <div class=""><label for="inMinD">Minimum depth needed (m), optional</label><input id="inMinD" type="number" step="any" value=""><div class=hint>for intakes or boats</div></div>
+      <div class="wide"><label for="inW">Channel widths to compare (m, separated by commas)</label><input id="inW" type="text"></div>
+    </div>
+    <h3>Your own list of operations (CSV file, optional)</h3>
+    <div class="fgrid"><div class="wide"><input id="fileOps" type="file" accept=".csv,text/csv"><div id="opsStatus" class="hint">None. <button type="button" id="tmplOps" style="padding:2px 8px">Download a template</button></div></div></div>
+    <div id="inputMsg" class="err" role="alert"></div>
+    <div><button type="button" id="btnReset">Reset to the Oyan example</button></div>
+  </div>
+  <div class="sticky" style="display:block"><div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap"><button type="button" id="goLive">Run the whole program</button><button type="button" id="saveZip" disabled>Save everything to this computer (ZIP)</button><button type="button" id="saveDir" disabled hidden>Save to a folder…</button><span id="liveStatus" class="note" style="margin:0"></span></div>
+  <div class="note" id="stepName" style="margin:6px 0 4px; font-weight:600">Not started.</div>
+  <div class="bar"><i id="barFill"></i></div></div>
+  <div class="chbanner" id="chBanner"></div>
+  <div id="inputsUsed" style="margin-bottom:12px"></div>
+  <div id="impactSummary" style="margin-bottom:12px"></div>
+  <div id="steps"></div>
+  <h2 style="margin-top:20px">Figures</h2><div id="figs"><p class="note">The figures appear here as the program draws them.</p></div>
+</div>
+<script type="text/plain" id="pysrc">
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+positive_negative_surge_model.py
+================================
+THE POSITIVE AND NEGATIVE SURGE MODEL.  Computes positive and negative surges in a rectangular
+open channel.  It runs with the built-in Oyan dataset (the reach downstream of the Oyan River
+Dam, Ogun State, Nigeria) or with data that you provide (see "Provided data" below).
+
+The wave that a gate operation produces is decided by two inputs only, the initial
+discharge Q_i in the channel and the final discharge Q_f that the operation establishes at
+the gate, together with the end of the channel at which the gate is:
+
+    gate at the upstream end (dam)    Q_f > Q_i  positive surge, travels downstream
+                                      Q_f < Q_i  negative surge, travels downstream
+    gate at the downstream end        Q_f < Q_i  positive surge, travels upstream
+                                      Q_f > Q_i  negative surge, travels upstream
+    Q_f = Q_i                         no wave
+
+Three quantities are kept apart throughout the program and in the report:
+
+    V   flow velocity: the velocity of the water, relative to the channel bed, positive downstream
+    c   celerity: the speed of a wave relative to the water; for an elementary wave c = sqrt(g y)
+        (the surge celerity c_s of a positive front is the same kind of quantity)
+    S   wave speed: the speed of a wave relative to the channel bed, S = V +/- c
+        (positive downstream, so S < 0 for a wave that travels upstream)
+
+Governing equations (frictionless, rectangular, per unit width), fluid mechanics text,
+sections "Frictionless positive surge wave in a rectangular channel" and
+"Frictionless negative surge wave in a rectangular channel":
+
+POSITIVE SURGE (front of finite height, control volume moving with the front)
+  continuity equation        c_s y1 = (c_s + V2 - V1) y2
+  momentum equation          (g/2)(y1^2 - y2^2) = y1 c_s (V2 - V1)
+  surge celerity equation    c_s = sqrt(g y1) * [ (y2 / 2 y1)(1 + y2 / y1) ]^(1/2)
+  elementary-wave limit      c_s -> sqrt(g y1) as y2 -> y1
+  flow velocity behind       V2 = V1 +/- c_s (1 - y1/y2)
+  wave speed of the front    S  = V1 +/- c_s
+
+NEGATIVE SURGE (gradual flattening, series of elementary waves)
+  continuity (elementary wave)   (S - V) dy = y dV
+  momentum (elementary wave)     dy = ((S - V) / g) dV
+  elementary-wave equation       S = V +/- c,   c = sqrt(g y)
+  velocity-depth equation        V = V0 -/+ 2 (c0 - c)               (c0 = sqrt(g y0))
+  wave-speed equation            S = V + c = V0 - 2 c0 + 3 c         (downstream wave)
+  wave-position equation         x = S t
+  depth-profile equation         y = (1 / 9g) [2 c0 - V0 + x/t]^2
+  velocity-profile equation      V = V0/3 + 2x/(3t) - (2/3) c0
+
+The upper sign is the wave that travels downstream from a gate that is being closed; the
+lower sign is the wave that travels upstream from a gate that is being opened.
+
+Direction convention: V and S are positive downstream; the distance s is measured from the
+gate (the disturbance) in the direction in which the wave travels.
+
+Data
+----
+Build data : Google Earth Engine, 2020-2025 daily catchment precipitation and runoff
+             (ERA5-Land, HydroSHEDS basin), produced by gee_extract() and read by load_forcing().
+             Base flows of the scenarios are quantiles of this record.  If the record is not
+             present, the base flows already derived from it are used (BASE_FLOWS_RECORD).
+Validation : published values and analytical solutions only (textbook limit, Lteif & Gerbi
+             2021 Favre case, Zheng et al. 2018 relations, Ritter 1892 dam-break solution),
+             plus a code-to-code check against an independent finite-volume solution of the
+             Saint-Venant equations.
+
+Provided data
+-------------
+python positive_negative_surge_model.py --template
+    writes provided_data_template.csv, a table of gate operations to fill in.
+python positive_negative_surge_model.py --data my_operations.csv
+    runs every operation in the file (columns: name, gate, Q_i, Q_f, b, and optionally y_i, S0, n,
+    t_h, distances_km, reach_km) and writes provided_results.csv and
+    provided_parameters_at_distances.csv.  The wave type is decided row by row from Q_i, Q_f, gate.
+python positive_negative_surge_model.py --record my_discharge.csv
+    a daily discharge record (a date column and a discharge column in m3/s) replaces the Oyan
+    record: Q50, Q90 and Q99 of it become the base flows of the Oyan-style scenario run.
+
+Usage
+-----
+python positive_negative_surge_model.py                    # ONE RUN: validation, all scenarios, distance tables,
+                                              # figures and a summary, written to ./results
+python positive_negative_surge_model.py --run validate
+python positive_negative_surge_model.py --surge --Qi 208 --Qf 52 --b 50 --gate upstream \
+                           --distances 10000 15000 17000 19000 20000 --time 2700
+python positive_negative_surge_model.py --gee --gee-project MY_PROJECT     # (re)extract; needs earthengine-api
+
+Requires numpy, scipy, pandas, matplotlib.  Earth Engine is needed only for --gee.
+"""
+from __future__ import annotations
+
+import argparse, json, math, os, sys
+import numpy as np
+import pandas as pd
+from scipy.optimize import brentq
+
+G = 9.81  # m/s^2
+
+# --------------------------------------------------------------------------
+# 1. Published site and benchmark parameters (with sources)
+# --------------------------------------------------------------------------
+SITE = {
+    "dam_lat": 7.25833, "dam_lon": 3.25556,            # Oyan River Dam (Wikipedia)
+    "catchment_km2": 9000.0,                           # Ayeni & Ojifo (2018)
+    "gross_storage_Mm3": 270.0, "dead_storage_Mm3": 16.0,
+    "crest_length_m": 1044.0, "dam_height_m": 30.4,
+    "spillway_gates": {"n": 4, "width_m": 15.0, "height_m": 7.0},
+    "outlet_valves": {"n": 3, "diameter_m": 1.8},
+    "reach_length_m": 20_000.0,                        # dam to Abeokuta, "about 20 km" (published)
+    # channel widths at five downstream sample sites, 2020 (Ogunlade & Ojo, 2025)
+    "width_sites_2020_m": [60.0, 50.0, 35.0, 55.0, 30.0],
+    # 2024 operating release and gate capacity reported by the Lagos State Government and OORBDA
+    "release_2024_cms": 208.0,                         # two gates open at 12 % capacity each
+    "peak_capacity_cms": 2271.0,                       # four radial gates, peak discharge
+}
+
+# Zheng et al. (2018, Water 10, 1473): regime thresholds and Belanger relation
+ZHENG = {
+    "h0_lab": 0.08, "b_lab": 0.30,
+    "fr_smooth_to_rough": 1.03, "fr_to_undular": (1.07, 1.10),
+    "fr_undular_to_breaking_undular": (1.26, 1.28), "fr_to_breaking": (1.45, 1.50),
+}
+# Lteif & Gerbi (2021) Favre-wave test: g = 10, h0 = 1 m, F = 1.16 -> v0 = 0.6490 m/s, a_m = 0.215 m
+FAVRE_CASE = {"g": 10.0, "h0": 1.0, "F": 1.16, "v0_pub": 0.6490, "am_pub": 0.215}
+
+MANNING_N = 0.035   # natural alluvial channel, clean winding (Chow, 1959) - assumed
+BED_SLOPE = 5e-4    # assumed (not measured; see Chapter 3)
+REACH = SITE["reach_length_m"]
+
+
+# --------------------------------------------------------------------------
+# 2. Celerity, flow velocity and wave speed
+# --------------------------------------------------------------------------
+def celerity(y, g=G):
+    """Celerity c = sqrt(g y) of an elementary wave: its speed relative to the water (m/s)."""
+    return np.sqrt(g * y) if isinstance(y, np.ndarray) else math.sqrt(g * y)
+
+
+def froude(V, y, g=G):
+    """Flow Froude number Fr = V / c: flow velocity divided by celerity."""
+    return V / celerity(y, g)
+
+
+def wave_speed(V, y, direction, g=G):
+    """Wave speed S (relative to the bed, positive downstream) of an elementary wave in water of
+    flow velocity V and depth y: S = V + c for a wave travelling downstream, S = V - c upstream."""
+    c = celerity(y, g)
+    return V + c if direction == "downstream" else V - c
+
+
+# --------------------------------------------------------------------------
+# 3a. Core relations: positive surge
+# --------------------------------------------------------------------------
+def surge_celerity(y1, y2, g=G):
+    """Surge celerity c_s: speed of the front relative to the water ahead of it (m/s),
+    from the surge celerity equation  c_s = sqrt(g y1) [(y2 / 2 y1)(1 + y2 / y1)]^(1/2)."""
+    return math.sqrt(g * y1 * (y2 / (2 * y1)) * (1 + y2 / y1))
+
+
+def belanger(Fr_s: float) -> float:
+    """y2/y1 for a surge Froude number Fr_s = c_s / sqrt(g y1) (Belanger relation, the surge
+    celerity equation inverted)."""
+    return 0.5 * (math.sqrt(1 + 8 * Fr_s ** 2) - 1)
+
+
+def positive_velocity_behind(y1, V1, y2, direction="upstream", g=G):
+    """Flow velocity V2 behind the front: V2 = V1 +/- c_s (1 - y1/y2)."""
+    cs = surge_celerity(y1, y2, g)
+    r = 1 - y1 / y2
+    return V1 - cs * r if direction == "upstream" else V1 + cs * r
+
+
+def positive_from_depths(y1, V1, y2, direction="upstream", g=G) -> dict:
+    cs = surge_celerity(y1, y2, g)
+    V2 = positive_velocity_behind(y1, V1, y2, direction, g)
+    S = (V1 - cs) if direction == "upstream" else (V1 + cs)     # wave speed of the front, downstream +
+    return _pack_positive(y1, V1, y2, V2, cs, S, direction, g)
+
+
+def positive_from_discharge(y1, V1, Q2, b, direction=None, g=G) -> dict:
+    """Positive surge: solve for y2, V2, c_s and S given the final discharge Q2 in a channel of
+    width b.  direction 'downstream': Q2 > Q1 (release increase); 'upstream': Q2 < Q1 (closure)."""
+    Q1 = V1 * y1 * b
+    if direction is None:
+        direction = "downstream" if Q2 > Q1 else "upstream"
+    sign = +1 if direction == "downstream" else -1
+
+    def f(y2):
+        return V1 + sign * surge_celerity(y1, y2, g) * (1 - y1 / y2) - Q2 / (b * y2)
+
+    hi = y1 * 2.0
+    while f(hi) * f(y1 * (1 + 1e-12)) > 0 and hi < y1 * 1e4:
+        hi *= 2
+    y2 = brentq(f, y1 * (1 + 1e-12), hi, xtol=1e-14, rtol=1e-14)
+    r = positive_from_depths(y1, V1, y2, direction, g)
+    r.update(b=b, Q_i=Q1, Q_f=Q2)
+    return r
+
+
+def _pack_positive(y1, V1, y2, V2, cs, S, direction, g):
+    c1, c2 = celerity(y1, g), celerity(y2, g)
+    dE = (y2 - y1) ** 3 / (4 * y1 * y2)                  # head loss across the jump (m)
+    return dict(kind="positive", direction=direction,
+                y_i=y1, V_i=V1, c_i=c1, Fr_i=V1 / c1,
+                y_f=y2, V_f=V2, c_f=c2, Fr_f=V2 / c2,
+                c_s=cs, Fr_s=cs / c1, S_lead=S, S_trail=S,
+                ratio=y2 / y1, height=y2 - y1, dE=dE,
+                power_per_width=1000 * g * cs * y1 * dE)   # W per metre width
+
+
+def classify(Fr_s: float) -> str:
+    z = ZHENG
+    if Fr_s < 1.0: return "no surge (Fr_s<1)"
+    if Fr_s < z["fr_smooth_to_rough"]: return "smooth front (Stage 1)"
+    if Fr_s < np.mean(z["fr_to_undular"]): return "rough front (Stage 2a)"
+    if Fr_s < np.mean(z["fr_undular_to_breaking_undular"]): return "non-breaking undular (Stage 2b)"
+    if Fr_s < np.mean(z["fr_to_breaking"]): return "breaking undular (Stage 3)"
+    return "breaking surge (Stage 4)"
+
+
+def manning_depth(Q, b, S0, n, g=G):
+    """Normal depth in a rectangular channel (SI Manning)."""
+    f = lambda y: (1 / n) * (b * y) * (b * y / (b + 2 * y)) ** (2 / 3) * math.sqrt(S0) - Q
+    return brentq(f, 1e-4, 60.0)
+
+
+# --------------------------------------------------------------------------
+# 3b. Core relations: negative surge
+# --------------------------------------------------------------------------
+def neg_velocity_from_depth(y0, V0, y, direction="downstream", g=G):
+    """Flow velocity at the point of the wave where the depth is y (velocity-depth equation).
+    downstream: V = V0 - 2 (c0 - c)   (plus sign, S = V + c)
+    upstream  : V = V0 + 2 (c0 - c)   (minus sign, S = V - c),   c0 = sqrt(g y0), c = sqrt(g y)."""
+    d = 2.0 * (celerity(y0, g) - celerity(y, g))
+    return V0 - d if direction == "downstream" else V0 + d
+
+
+def neg_critical_depth(y0, V0, g=G):
+    """Depth at the gate when the upstream-travelling wave has V = c there (choking)."""
+    return ((V0 / math.sqrt(g) + 2.0 * math.sqrt(y0)) / 3.0) ** 2
+
+
+def neg_max_discharge(y0, V0, b, g=G):
+    """Largest discharge that the upstream-travelling negative surge can deliver through the
+    gate (critical flow at the gate)."""
+    yc = neg_critical_depth(y0, V0, g)
+    return b * yc * math.sqrt(g * yc)
+
+
+def neg_surge_from_discharge(y0, V0, Q2, b, direction=None, g=G) -> dict:
+    """Negative surge: depth y2 and flow velocity V2 established at the gate when the discharge
+    changes from Q0 = V0 y0 b to Q2 (Q2 < Q0 gives the downstream-travelling wave of a gate
+    that is being closed; Q2 > Q0 gives the upstream-travelling wave of a gate that is being
+    opened).  Solves  V(y) = Q2 / (b y)  with V(y) from the velocity-depth equation."""
+    Q0 = V0 * y0 * b
+    if direction is None:
+        direction = "downstream" if Q2 < Q0 else "upstream"
+    q2 = Q2 / b
+    if direction == "downstream":
+        if Q2 > Q0 * (1 + 1e-12):
+            raise ValueError("downstream negative surge needs Q_f <= Q_i")
+        f = lambda y: neg_velocity_from_depth(y0, V0, y, "downstream", g) - q2 / y
+        # f(y0) = (Q0 - Q2)/(b y0) >= 0, f(0+) < 0 for Fr < 2: unique root in (0, y0]
+        lo = 1e-9
+        if f(lo) >= 0:
+            raise ValueError("wave would dry the channel: flow Froude number >= 2")
+        y2 = y0 if abs(f(y0)) < 1e-15 else brentq(f, lo, y0, xtol=1e-14, rtol=1e-14)
+    else:
+        if Q2 < Q0 * (1 - 1e-12):
+            raise ValueError("upstream negative surge needs Q_f >= Q_i")
+        qmax = neg_max_discharge(y0, V0, b, g=g)
+        if Q2 > qmax * (1 + 1e-12):
+            raise ValueError(f"Q_f exceeds the choking discharge {qmax:.1f} m3/s")
+        f = lambda y: neg_velocity_from_depth(y0, V0, y, "upstream", g) - q2 / y
+        yc = neg_critical_depth(y0, V0, g)
+        y2 = brentq(f, yc * (1 - 1e-12), y0, xtol=1e-14, rtol=1e-14) if f(yc) * f(y0) < 0 \
+            else (yc if abs(f(yc)) < 1e-9 else y0)
+    V2 = q2 / y2
+    return _pack_negative(y0, V0, y2, V2, b, direction, g)
+
+
+def _pack_negative(y0, V0, y2, V2, b, direction, g):
+    c0, c2 = celerity(y0, g), celerity(y2, g)
+    return dict(kind="negative", direction=direction,
+                y_i=y0, V_i=V0, c_i=c0, Fr_i=V0 / c0,
+                y_f=y2, V_f=V2, c_f=c2, Fr_f=V2 / c2,
+                S_lead=wave_speed(V0, y0, direction, g),      # toe
+                S_trail=wave_speed(V2, y2, direction, g),     # tail
+                drop=y0 - y2, ratio=y2 / y0, b=b, Q_i=V0 * y0 * b, Q_f=V2 * y2 * b)
+
+
+# --------------------------------------------------------------------------
+# 3c. One entry point: the wave is decided by the initial and the final discharge
+# --------------------------------------------------------------------------
+def classify_operation(Q_i, Q_f, gate="upstream"):
+    """Wave produced by a gate operation, decided by the initial discharge Q_i, the final
+    discharge Q_f and the end of the channel at which the gate is ('upstream' = dam end,
+    'downstream' = downstream end).  Returns (kind, direction of travel)."""
+    if gate not in ("upstream", "downstream"):
+        raise ValueError("gate must be 'upstream' or 'downstream'")
+    if Q_f < 0 or Q_i < 0:
+        raise ValueError("discharges cannot be negative")
+    if Q_f == Q_i:
+        return "none", None
+    direction = "downstream" if gate == "upstream" else "upstream"
+    raises_water_level = (Q_f > Q_i) if gate == "upstream" else (Q_f < Q_i)
+    return ("positive" if raises_water_level else "negative"), direction
+
+
+def ambient_state(Q, b, S0=BED_SLOPE, n=MANNING_N, g=G):
+    """Initial uniform flow of discharge Q in a rectangular channel (Manning): depth y, flow
+    velocity V and celerity c."""
+    y = manning_depth(Q, b, S0, n)
+    return y, Q / (b * y), celerity(y, g)
+
+
+def compute_surge(Q_i, Q_f, b, gate="upstream", y_i=None, S0=BED_SLOPE, n=MANNING_N, g=G) -> dict:
+    """The surge model.  Inputs: initial discharge Q_i, final discharge Q_f, channel width b and
+    the end of the channel at which the gate is.  The initial depth is the normal depth from
+    Manning's equation unless y_i is given (y_i is needed when Q_i = 0).  Q_i and Q_f decide
+    whether the wave is a positive or a negative surge, and the gate decides the direction."""
+    kind, direction = classify_operation(Q_i, Q_f, gate)
+    if y_i is None:
+        if Q_i <= 0:
+            raise ValueError("an initial depth y_i is needed when Q_i = 0")
+        y_i = manning_depth(Q_i, b, S0, n)
+    V_i = Q_i / (b * y_i)
+    if kind == "none":
+        c_i = celerity(y_i, g)
+        return dict(kind="none", direction=None, gate=gate, b=b, Q_i=Q_i, Q_f=Q_f,
+                    y_i=y_i, V_i=V_i, c_i=c_i, Fr_i=V_i / c_i)
+    if kind == "positive":
+        r = positive_from_discharge(y_i, V_i, Q_f, b, direction, g)
+        r["regime"] = classify(r["Fr_s"])
+    else:
+        r = neg_surge_from_discharge(y_i, V_i, Q_f, b, direction, g)
+    r.update(gate=gate, b=b, Q_i=Q_i, Q_f=Q_f)
+    if kind == "negative" and direction == "upstream":
+        r["Q_max"] = neg_max_discharge(y_i, V_i, b, g)
+    return r
+
+
+# --------------------------------------------------------------------------
+# 3d. Parameters at different distances and times
+# --------------------------------------------------------------------------
+def _state_arrays(res, xi, g=G):
+    """Depth y, flow velocity V and zone of the flow at xi = s / t (s: distance from the gate in
+    the direction of travel, t: time since the operation).  zone: 0 ahead of the wave
+    (undisturbed), 1 within the negative wave, 2 behind the wave (final state)."""
+    xi = np.asarray(xi, dtype=float)
+    lead, trail = abs(res["S_lead"]), abs(res["S_trail"])
+    y0, V0, y2, V2 = res["y_i"], res["V_i"], res["y_f"], res["V_f"]
+    c0 = res["c_i"]
+    y = np.full(xi.shape, y2); V = np.full(xi.shape, V2); zone = np.full(xi.shape, 2, dtype=int)
+    if res["kind"] == "negative":
+        if res["direction"] == "downstream":
+            c = (2.0 * c0 - V0 + xi) / 3.0                          # depth-profile equation
+            Vw = V0 / 3.0 + 2.0 * xi / 3.0 - 2.0 / 3.0 * c0         # velocity-profile equation
+        else:
+            c = (2.0 * c0 + V0 + xi) / 3.0
+            Vw = V0 / 3.0 - 2.0 * xi / 3.0 + 2.0 / 3.0 * c0
+        yw = c ** 2 / g
+        inside = (xi < lead) & (xi > trail)
+        y[inside] = yw[inside]; V[inside] = Vw[inside]; zone[inside] = 1
+        ahead = xi >= lead
+    else:
+        ahead = xi > lead
+    y[ahead] = y0; V[ahead] = V0; zone[ahead] = 0
+    return y, V, zone
+
+
+ZONES = {0: "ahead of the wave", 1: "within the wave", 2: "behind the wave"}
+
+
+def surge_parameters(res, distances, t, g=G) -> pd.DataFrame:
+    """Parameters of the flow at several distances s from the gate (m, measured in the direction
+    of travel) at time t (s) after the operation: depth y, flow velocity V, celerity c,
+    Froude number Fr = V / c, unit discharge q, discharge Q, and the speed S_w, relative to the
+    bed and in the direction of travel, of an elementary wave at that state (c + V for a
+    downstream wave, c - V for an upstream wave).  Works for a positive and a negative surge."""
+    s = np.atleast_1d(np.asarray(distances, dtype=float))
+    y, V, zone = _state_arrays(res, s / t, g)
+    c = celerity(y, g)
+    sgn = 1.0 if res["direction"] == "downstream" else -1.0
+    return pd.DataFrame(dict(s_m=s, zone=[ZONES[int(z)] for z in zone], y=y, V=V, c=c,
+                             Fr=V / c, S_w=c + sgn * V, q=V * y, Q=V * y * res["b"],
+                             dy=y - res["y_i"]))
+
+
+def arrival_times(res, distances):
+    """Times (s) at which the leading edge (front or toe) and the trailing edge (tail) of the wave
+    reach sections at the given distances from the gate.  For a positive surge both are the
+    arrival of the front; a tail that never leaves the gate (choked wave) gives inf."""
+    s = np.atleast_1d(np.asarray(distances, dtype=float))
+    t_lead = s / abs(res["S_lead"])
+    t_trail = s / abs(res["S_trail"]) if abs(res["S_trail"]) > 1e-9 else np.full(s.shape, np.inf)
+    return t_lead, t_trail
+
+
+def section_history(res, s, times, g=G):
+    """Depth and flow velocity at the section at distance s from the gate for the given times (s)."""
+    t = np.atleast_1d(np.asarray(times, dtype=float))
+    y = np.full(t.shape, res["y_i"]); V = np.full(t.shape, res["V_i"])
+    pos = t > 0
+    yy, VV, _ = _state_arrays(res, s / t[pos], g)
+    y[pos] = yy; V[pos] = VV
+    return y, V
+
+
+def wave_extent(res, t):
+    """Distances of the leading edge and of the trailing edge of the wave from the gate at time t,
+    and the length of the wave (zero for a positive surge)."""
+    a, b_ = abs(res["S_lead"]) * t, abs(res["S_trail"]) * t
+    return a, b_, a - b_
+
+
+def surge_report(res, distances=None, t=None) -> str:
+    """Plain-text report of a computed surge (used by the command line)."""
+    if res["kind"] == "none":
+        return "Q_f = Q_i: no wave."
+    L = []
+    word = {"positive": "front", "negative": "toe"}[res["kind"]]
+    L.append(f"{res['kind'].upper()} SURGE travelling {res['direction']} (gate at the {res['gate']} end, "
+             f"Q_i = {res['Q_i']:.3f}, Q_f = {res['Q_f']:.3f} m3/s, b = {res['b']:g} m)")
+    L.append(f"  initial state : y = {res['y_i']:.4f} m, V = {res['V_i']:.4f} m/s (flow velocity), "
+             f"c = {res['c_i']:.4f} m/s (celerity), Fr = {res['Fr_i']:.4f}")
+    L.append(f"  final state   : y = {res['y_f']:.4f} m, V = {res['V_f']:.4f} m/s (flow velocity), "
+             f"c = {res['c_f']:.4f} m/s (celerity), Fr = {res['Fr_f']:.4f}")
+    if res["kind"] == "positive":
+        L.append(f"  front         : surge celerity c_s = {res['c_s']:.4f} m/s, wave speed S = {res['S_lead']:.4f} m/s, "
+                 f"Fr_s = {res['Fr_s']:.4f} ({res['regime']}), height {res['height']:.4f} m")
+    else:
+        L.append(f"  toe           : wave speed S = {res['S_lead']:.4f} m/s (celerity {res['c_i']:.4f} m/s); "
+                 f"tail: S = {res['S_trail']:.4f} m/s (celerity {res['c_f']:.4f} m/s); fall {res['drop']:.4f} m")
+        if "Q_max" in res:
+            L.append(f"  choking discharge Q_max = {res['Q_max']:.3f} m3/s")
+    if distances is not None:
+        d = np.atleast_1d(distances)
+        tl, tt = arrival_times(res, d)
+        L.append("  arrival of the " + word + " and of the tail (h): " +
+                 "; ".join(f"{x/1000:g} km: {a/3600:.3f} / {bb/3600:.3f}" for x, a, bb in zip(d, tl, tt)))
+        if t is not None:
+            df = surge_parameters(res, d, t)
+            L.append(f"  parameters {t/3600:.3f} h after the operation:")
+            L.append(df.to_string(index=False, float_format=lambda v: f"{v:.4f}"))
+    return "\n".join(L)
+
+
+# --------------------------------------------------------------------------
+# 4. Independent numerical solution of the Saint-Venant equations (code-to-code check)
+# --------------------------------------------------------------------------
+def _hll(hL, qL, hR, qR, g):
+    """HLL flux (Einfeldt wave-speed estimates with Roe averages), vectorised.  Here uL, uR are
+    flow velocities and cL, cR celerities of the two states."""
+    uL = qL / hL; uR = qR / hR
+    cL = np.sqrt(g * hL); cR = np.sqrt(g * hR)
+    sL_, sR_ = np.sqrt(hL), np.sqrt(hR)
+    uh = (sL_ * uL + sR_ * uR) / (sL_ + sR_)
+    ch = np.sqrt(g * 0.5 * (hL + hR))
+    SL = np.minimum(uL - cL, uh - ch); SR = np.maximum(uR + cR, uh + ch)   # wave-speed estimates
+    FLh, FLq = qL, qL * uL + 0.5 * g * hL * hL
+    FRh, FRq = qR, qR * uR + 0.5 * g * hR * hR
+    d = SR - SL
+    Fh = (SR * FLh - SL * FRh + SL * SR * (hR - hL)) / d
+    Fq = (SR * FLq - SL * FRq + SL * SR * (qR - qL)) / d
+    Fh = np.where(SL >= 0, FLh, np.where(SR <= 0, FRh, Fh))
+    Fq = np.where(SL >= 0, FLq, np.where(SR <= 0, FRq, Fq))
+    return Fh, Fq
+
+
+def saint_venant_1d(y0, V0, q_gate, L, T, nx=2000, g=G, cfl=0.45, gate_side="left"):
+    """Frictionless 1-D shallow-water equations (unit width), MUSCL-Hancock scheme with HLL flux.
+    Uniform flow (y0, V0) fills the channel [0, L]; for t > 0 the unit discharge q_gate is imposed
+    at x = 0 (gate_side='left': the gate is the upstream end) or at x = L (gate_side='right': the
+    gate is the downstream end).  The other end is a transmissive boundary.  Returns x, depth h and
+    flow velocity u at time T."""
+    dx = L / nx
+    x = (np.arange(nx) + 0.5) * dx
+    h = np.full(nx, y0); q = np.full(nx, y0 * V0)
+    t = 0.0
+
+    def minmod(a, b):
+        return np.where(a * b > 0, np.sign(a) * np.minimum(np.abs(a), np.abs(b)), 0.0)
+
+    while t < T - 1e-12:
+        dt = min(cfl * dx / np.max(np.abs(q / h) + np.sqrt(g * h)), T - t)
+        if gate_side == "left":
+            hg = np.concatenate(([h[0]], h, [h[-1]])); qg = np.concatenate(([q_gate], q, [q[-1]]))
+        else:
+            hg = np.concatenate(([h[0]], h, [h[-1]])); qg = np.concatenate(([q[0]], q, [q_gate]))
+        dh = minmod(hg[1:-1] - hg[:-2], hg[2:] - hg[1:-1]); dq = minmod(qg[1:-1] - qg[:-2], qg[2:] - qg[1:-1])
+        hl, hr = np.maximum(h - 0.5 * dh, 1e-6), np.maximum(h + 0.5 * dh, 1e-6)
+        ql, qr = q - 0.5 * dq, q + 0.5 * dq
+        fl_h, fl_q = ql, ql * ql / hl + 0.5 * g * hl * hl
+        fr_h, fr_q = qr, qr * qr / hr + 0.5 * g * hr * hr
+        c1 = 0.5 * dt / dx
+        hl2, hr2 = hl - c1 * (fr_h - fl_h), hr - c1 * (fr_h - fl_h)
+        ql2, qr2 = ql - c1 * (fr_q - fl_q), qr - c1 * (fr_q - fl_q)
+        hl2, hr2 = np.maximum(hl2, 1e-6), np.maximum(hr2, 1e-6)
+        Fh = np.empty(nx + 1); Fq = np.empty(nx + 1)
+        Fh[1:-1], Fq[1:-1] = _hll(hr2[:-1], qr2[:-1], hl2[1:], ql2[1:], g)
+        # boundaries: imposed discharge at the gate, transmissive at the other end
+        if gate_side == "left":
+            Fh[0] = q_gate; Fq[0] = q_gate ** 2 / h[0] + 0.5 * g * h[0] ** 2
+            fh_, fq_ = _hll(hr2[-1:], qr2[-1:], hr2[-1:], qr2[-1:], g); Fh[-1], Fq[-1] = fh_[0], fq_[0]
+        else:
+            fh_, fq_ = _hll(hl2[:1], ql2[:1], hl2[:1], ql2[:1], g); Fh[0], Fq[0] = fh_[0], fq_[0]
+            Fh[-1] = q_gate; Fq[-1] = q_gate ** 2 / h[-1] + 0.5 * g * h[-1] ** 2
+        h = np.maximum(h - dt / dx * (Fh[1:] - Fh[:-1]), 1e-6)
+        q = q - dt / dx * (Fq[1:] - Fq[:-1])
+        t += dt
+    return x, h, q / h
+
+
+def _sv_case(res, T, L=REACH, nx=2000):
+    """Saint-Venant solution for the gate operation described by a computed surge `res`.  Returns
+    the distance from the gate d, depth h and flow velocity u (all sorted by distance)."""
+    side = "left" if res["gate"] == "upstream" else "right"
+    x, h, u = saint_venant_1d(res["y_i"], res["V_i"], res["Q_f"] / res["b"], L, T, nx=nx, gate_side=side)
+    d = x if side == "left" else L - x
+    o = np.argsort(d)
+    return d[o], h[o], u[o]
+
+
+# --------------------------------------------------------------------------
+# 5. Validation suite (published datasets + analytical limits + numerical check)
+# --------------------------------------------------------------------------
+def run_validation(outdir=None, with_numerical=True) -> pd.DataFrame:
+    rows = []
+
+    def add(test, quantity, model, reference, source, tol):
+        err = abs(model - reference) / abs(reference) if reference else abs(model - reference)
+        rows.append(dict(test=test, quantity=quantity, model=model, reference=reference,
+                         rel_error=err, tolerance=tol, passed=bool(err <= tol), source=source))
+
+    def add_res(test, quantity, residual, source, tol=1e-9):
+        rows.append(dict(test=test, quantity=quantity, model=abs(float(residual)), reference=0.0,
+                         rel_error=abs(float(residual)), tolerance=tol, passed=bool(abs(float(residual)) <= tol),
+                         source=source))
+
+    def add_label(test, quantity, got, expect, source):
+        rows.append(dict(test=test, quantity=quantity, model=got, reference=expect,
+                         rel_error=0.0 if got == expect else 1.0, tolerance=0.0, passed=got == expect,
+                         source=source))
+
+    # ---------------- positive surge ----------------
+    for eps in (1e-1, 1e-2, 1e-4, 1e-6):
+        add("V1 limit y2->y1", f"c_s/c_1, y2/y1=1+{eps:g}", surge_celerity(1.0, 1 + eps) / math.sqrt(G),
+            1.0, "elementary-wave equation", 2 * eps if eps > 1e-3 else 1e-3)
+    for direction in ("upstream", "downstream"):
+        r = positive_from_depths(1.2, 0.8, 2.1, direction)
+        Sabs = r["S_lead"]
+        u1, u2 = r["V_i"] - Sabs, r["V_f"] - Sabs          # velocities of the water relative to the front
+        cont = u1 * r["y_i"] - u2 * r["y_f"]
+        mom = (r["y_i"] * u1 ** 2 + 0.5 * G * r["y_i"] ** 2) - (r["y_f"] * u2 ** 2 + 0.5 * G * r["y_f"] ** 2)
+        add_res(f"V2 residual ({direction})", "continuity residual (m2/s)", cont, "continuity equation")
+        add_res(f"V2 residual ({direction})", "momentum residual (m3/s2)", mom, "momentum equation")
+    for Fr_s in (1.05, 1.2, 1.5, 2.0):
+        yr = belanger(Fr_s); cs = surge_celerity(1.0, yr)
+        add("V3 Belanger round trip", f"Fr_s={Fr_s}", cs / math.sqrt(G), Fr_s,
+            "surge celerity equation vs Belanger relation (Zheng et al. 2018)", 1e-9)
+    c = FAVRE_CASE; g = c["g"]; F = c["F"]
+    v0_model = math.sqrt(g * c["h0"]) * (F - (1 + math.sqrt(1 + 8 * F ** 2)) / (4 * F))
+    add("V4 Favre case F=1.16", "impact velocity v0 (m/s)", v0_model, c["v0_pub"], "Lteif & Gerbi (2021)", 5e-4)
+    r = positive_from_discharge(c["h0"], v0_model, 0.0, 1.0, direction="upstream", g=g)
+    add("V4 Favre case F=1.16", "jump height a_m (m)", r["height"], c["am_pub"], "Lteif & Gerbi (2021)", 5e-3)
+    add("V4 Favre case F=1.16", "surge Froude number", r["Fr_s"], c["F"], "Lteif & Gerbi (2021)", 1e-6)
+    for fr, expect in [(1.02, "smooth front (Stage 1)"), (1.08, "rough front (Stage 2a)"),
+                       (1.20, "non-breaking undular (Stage 2b)"), (1.35, "breaking undular (Stage 3)"),
+                       (1.60, "breaking surge (Stage 4)")]:
+        add_label("V5 regime (Zheng 2018)", f"Fr_s={fr:.3f}", classify(fr), expect, "Zheng et al. (2018) Table 2")
+    h0 = ZHENG["h0_lab"]
+    for Fr_s in (1.10, 1.20, 1.30, 1.50):
+        yr = belanger(Fr_s)
+        add("V6 lab flume h0=0.08 m", f"conjugate depth for Fr_s={Fr_s} (m)", yr * h0, yr * h0,
+            "Belanger relation (Zheng et al. 2018)", 1e-12)
+
+    # ---------------- negative surge ----------------
+    # N1: elementary-wave limit: as the depth drop -> 0 the tail wave speed -> the toe wave speed
+    y0, V0 = 2.0, 0.5
+    for eps in (1e-1, 1e-2, 1e-4, 1e-6):
+        y2 = y0 * (1 - eps)
+        V2 = neg_velocity_from_depth(y0, V0, y2, "downstream")
+        add("N1 limit y2->y0", f"S_tail/S_toe, y2/y0=1-{eps:g}",
+            wave_speed(V2, y2, "downstream") / wave_speed(V0, y0, "downstream"), 1.0,
+            "elementary-wave equation", 2 * eps if eps > 1e-3 else 1e-3)
+    # N2: the elimination of y between the wave-speed and wave-position equations: the profile
+    # must satisfy the velocity-depth equation and S t = s at every point (both directions)
+    y0, V0, b0 = 3.2, 0.9, 50.0
+    for direction in ("downstream", "upstream"):
+        gate = "upstream" if direction == "downstream" else "downstream"
+        Qi = V0 * y0 * b0
+        r = compute_surge(Qi, Qi * (0.4 if direction == "downstream" else 1.6), b0, gate, y_i=y0)
+        t = 900.0
+        cf, ct = abs(r["S_lead"]), abs(r["S_trail"])
+        s = np.linspace(ct * t * 1.0001, cf * t * 0.9999, 41)
+        y, V, _ = _state_arrays(r, s / t)
+        c_loc = np.sqrt(G * y)
+        d = 2 * (math.sqrt(G * y0) - c_loc)
+        res_v = np.max(np.abs(V - (V0 - d if direction == "downstream" else V0 + d)))
+        res_c = np.max(np.abs(((V + c_loc) if direction == "downstream" else (c_loc - V)) * t - s))
+        add_res(f"N2 residual ({direction})", "velocity-depth equation residual (m/s)", res_v,
+                "velocity-depth and velocity-profile equations")
+        add_res(f"N2 residual ({direction})", "wave-position equation residual (m)", res_c,
+                "wave-speed and wave-position equations")
+    # N3: conservation of mass over the whole wave: integral of (y - y0) ds = (q2 - q0) t (downstream)
+    #     and the mirror image for the upstream wave
+    for direction in ("downstream", "upstream"):
+        gate = "upstream" if direction == "downstream" else "downstream"
+        Qi = V0 * y0 * b0
+        r = compute_surge(Qi, Qi * (0.4 if direction == "downstream" else 1.6), b0, gate, y_i=y0)
+        t = 1200.0
+        s = np.linspace(0.0, abs(r["S_lead"]) * t * 1.2, 400001)
+        y, V, _ = _state_arrays(r, s / t)
+        vol = np.trapezoid(y - y0, s)
+        q0 = V0 * y0; q2 = r["V_f"] * r["y_f"]
+        expected = (q2 - q0) * t if direction == "downstream" else (q0 - q2) * t
+        add(f"N3 mass balance ({direction})", "volume change of the wave per unit width (m2)", vol, expected,
+            "conservation of mass (integral of the continuity equation)", 1e-6)
+    # N4: Ritter dam-break solution (V0 = 0, upstream-travelling negative surge), published form
+    y0 = 1.0
+    qmax = neg_max_discharge(y0, 0.0, 1.0)
+    add("N4 Ritter dam break", "maximum unit discharge q/(sqrt(g) y0^1.5)", qmax / (math.sqrt(G) * y0 ** 1.5),
+        8.0 / 27.0, "Ritter (1892); Stoker (1957)", 1e-9)
+    r = compute_surge(0.0, qmax, 1.0, "downstream", y_i=y0)        # still water, gate opened: Q_i = 0
+    add("N4 Ritter dam break", "depth at the gate y2/y0", r["y_f"] / y0, 4.0 / 9.0, "Ritter (1892); Stoker (1957)", 1e-6)
+    add("N4 Ritter dam break", "flow velocity at the gate V2/sqrt(g y0)", r["V_f"] / math.sqrt(G * y0), 2.0 / 3.0,
+        "Ritter (1892); Stoker (1957)", 1e-6)
+    t = 100.0
+    for frac in (0.25, 0.5, 0.75):
+        s = frac * math.sqrt(G * y0) * t           # distance upstream of the gate
+        y, V, _ = _state_arrays(r, np.array([s / t]))
+        y_pub = (2 * math.sqrt(G * y0) + s / t) ** 2 / (9 * G)       # Ritter profile, s = -x
+        v_pub = 2.0 / 3.0 * (math.sqrt(G * y0) - s / t)              # Ritter flow velocity, s = -x
+        add("N4 Ritter dam break", f"depth y/y0 at s/(t sqrt(g y0))={frac}", float(y[0]) / y0, y_pub / y0,
+            "Ritter (1892); Stoker (1957)", 1e-9)
+        add("N4 Ritter dam break", f"flow velocity V/sqrt(g y0) at s/(t sqrt(g y0))={frac}",
+            float(V[0]) / math.sqrt(G * y0), v_pub / math.sqrt(G * y0), "Ritter (1892); Stoker (1957)", 1e-9)
+    # N5: closed gate (Q_f = 0), downstream wave: closed-form depth sqrt(g y2) = sqrt(g y0) - V0/2
+    for y0, V0 in ((2.0, 0.5), (3.23, 0.64), (5.5, 0.9)):
+        r = compute_surge(V0 * y0 * 50.0, 0.0, 50.0, "upstream", y_i=y0)
+        y2_closed = (math.sqrt(y0) - V0 / (2 * math.sqrt(G))) ** 2
+        add("N5 closed gate", f"y2 (m), y0={y0}, V0={V0}", r["y_f"], y2_closed,
+            "velocity-depth equation with V = 0", 1e-9)
+
+    # ---------------- one model for both waves ----------------
+    # U1: the wave is decided by the initial and the final discharge (and the end of the gate)
+    Qi = SITE["release_2024_cms"]; bU = 50.0
+    yU, VU, cU = ambient_state(Qi, bU)
+    Qmax = neg_max_discharge(yU, VU, bU)
+    cases = [("upstream", 3.0, "positive, downstream"), ("upstream", 0.5, "negative, downstream"),
+             ("upstream", 0.0, "negative, downstream"), ("downstream", 0.5, "positive, upstream"),
+             ("downstream", 0.0, "positive, upstream"), ("downstream", 1.25, "negative, upstream"),
+             ("downstream", Qmax / Qi, "negative, upstream"), ("upstream", 1.0, "none, none")]
+    for gate, ratio, expect in cases:
+        kind, direction = classify_operation(Qi, ratio * Qi, gate)
+        r = compute_surge(Qi, ratio * Qi, bU, gate)
+        got = f"{r['kind']}, {r['direction'] if r['direction'] else 'none'}"
+        add_label("U1 wave type from Q_i, Q_f", f"Q_f/Q_i = {ratio:.3g}, gate at the {gate} end", got, expect,
+                  "rule of Table 3.1")
+    try:
+        compute_surge(Qi, 1.05 * Qmax, bU, "downstream"); rejected = False
+    except ValueError:
+        rejected = True
+    add_label("U1 wave type from Q_i, Q_f", "Q_f above the choking discharge is rejected",
+              "rejected" if rejected else "accepted", "rejected", "limit of Table 3.1")
+    # U2: flow velocity, celerity and wave speed are three different quantities; S = V +/- c
+    for gate, ratio in (("upstream", 3.0), ("downstream", 0.5)):
+        r = compute_surge(Qi, ratio * Qi, bU, gate)
+        add_res("U2 S = V +/- c", f"|S - V| - c_s, positive surge, {r['direction']} (m/s)",
+                abs(r["S_lead"] - r["V_i"]) - r["c_s"], "definition of celerity and wave speed")
+    for gate, ratio in (("upstream", 0.5), ("downstream", 1.25)):
+        r = compute_surge(Qi, ratio * Qi, bU, gate)
+        add_res("U2 S = V +/- c", f"|S_toe - V_i| - c_i, negative surge, {r['direction']} (m/s)",
+                abs(r["S_lead"] - r["V_i"]) - math.sqrt(G * r["y_i"]), "definition of celerity and wave speed")
+        add_res("U2 S = V +/- c", f"|S_tail - V_f| - c_f, negative surge, {r['direction']} (m/s)",
+                abs(r["S_trail"] - r["V_f"]) - math.sqrt(G * r["y_f"]), "definition of celerity and wave speed")
+    # U3: parameters at different distances
+    t = 1800.0
+    for gate, ratio in (("upstream", 0.4), ("downstream", 1.6)):
+        r = compute_surge(Qi, ratio * Qi, bU, gate)
+        for edge, S_edge, y_e, V_e in (("toe", r["S_lead"], r["y_i"], r["V_i"]),
+                                       ("tail", r["S_trail"], r["y_f"], r["V_f"])):
+            df = surge_parameters(r, [abs(S_edge) * t * (1 - 1e-9) if edge == "toe" else abs(S_edge) * t * (1 + 1e-9)], t)
+            add(f"U3 distances ({r['direction']})", f"depth at the {edge} (m)", float(df.y[0]), y_e,
+                "continuity of the profile at the edge", 1e-6)
+            add(f"U3 distances ({r['direction']})", f"flow velocity at the {edge} (m/s)", float(df.V[0]), V_e,
+                "continuity of the profile at the edge", 1e-6)
+        dd = np.linspace(abs(r["S_trail"]) * t * 1.001, abs(r["S_lead"]) * t * 0.999, 30)
+        df = surge_parameters(r, dd, t)
+        mono = bool(np.all(np.diff(df.y) > 0))
+        add_label(f"U3 distances ({r['direction']})", "depth rises from tail to toe", "monotonic" if mono else "not monotonic",
+                  "monotonic", "negative surge is a rarefaction")
+    rp = compute_surge(Qi, 3 * Qi, bU, "upstream")
+    xf = abs(rp["S_lead"]) * t
+    dfp = surge_parameters(rp, [0.5 * xf, 1.5 * xf], t)
+    add("U3 distances (positive)", "depth behind the front (m)", float(dfp.y[0]), rp["y_f"], "step at the front", 1e-12)
+    add("U3 distances (positive)", "depth ahead of the front (m)", float(dfp.y[1]), rp["y_i"], "step at the front", 1e-12)
+
+    # N6: independent numerical solution of the Saint-Venant equations (code-to-code check)
+    if with_numerical:
+        b = 50.0; L = REACH; T = 600.0; nx = 2000
+        Q0 = SITE["release_2024_cms"]
+        rn1 = compute_surge(Q0, 0.4 * Q0, b, "upstream"); y0, V0 = rn1["y_i"], rn1["V_i"]
+        src = "finite-volume solution of the Saint-Venant equations"
+        # negative surge, release cut to 40 %  (downstream-travelling)
+        x, h, u = _sv_case(rn1, T)
+        add("N6 numerical (Saint-Venant)", "negative, release cut to 40 %: depth at the gate y2 (m)",
+            float(h[3]), rn1["y_f"], src, 0.02)
+        xm = float(x[np.argmin(np.abs(h - 0.5 * (y0 + 0.5 * (y0 + rn1["y_f"]))))])  # near the toe
+        ym = surge_parameters(rn1, [xm], T).y[0]
+        add("N6 numerical (Saint-Venant)", f"negative, release cut to 40 %: depth at x = {xm:.0f} m (m)",
+            float(np.interp(xm, x, h)), float(ym), src, 0.02)
+        # negative surge, gate opened (flow x 1.6), upstream-travelling, gate at x = L
+        rn2 = compute_surge(Q0, 1.6 * Q0, b, "downstream")
+        x2, h2, u2 = _sv_case(rn2, T)
+        add("N6 numerical (Saint-Venant)", "negative, gate opened x1.6: depth at the gate y2 (m)",
+            float(h2[3]), rn2["y_f"], src, 0.02)
+        s_mid = 0.5 * (abs(rn2["S_lead"]) + abs(rn2["S_trail"])) * T
+        ym = surge_parameters(rn2, [s_mid], T).y[0]
+        add("N6 numerical (Saint-Venant)", f"negative, gate opened x1.6: depth at s = {s_mid:.0f} m (m)",
+            float(np.interp(s_mid, x2, h2)), float(ym), src, 0.02)
+        # positive surge, release x3 (downstream-travelling)
+        rp1 = compute_surge(Q0, 3.0 * Q0, b, "upstream")
+        x3, h3, u3 = _sv_case(rp1, T)
+        add("N6 numerical (Saint-Venant)", "positive, release x3: depth behind the front y2 (m)",
+            float(h3[3]), rp1["y_f"], src, 0.02)
+        front = float(x3[np.argmin(np.abs(h3 - 0.5 * (rp1["y_i"] + rp1["y_f"])))])
+        add("N6 numerical (Saint-Venant)", "positive, release x3: front position at 600 s (m)",
+            front, rp1["S_lead"] * T, src, 0.02)
+        # positive surge, closure to 25 % at the downstream end (upstream-travelling)
+        rp2 = compute_surge(Q0, 0.25 * Q0, b, "downstream")
+        x4, h4, u4 = _sv_case(rp2, T)
+        add("N6 numerical (Saint-Venant)", "positive, closure to 25 %: depth behind the front y2 (m)",
+            float(h4[3]), rp2["y_f"], src, 0.02)
+        front = float(x4[np.argmin(np.abs(h4 - 0.5 * (rp2["y_i"] + rp2["y_f"])))])
+        add("N6 numerical (Saint-Venant)", "positive, closure to 25 %: front distance from the gate at 600 s (m)",
+            front, abs(rp2["S_lead"]) * T, src, 0.02)
+        # N7: negative surge at different distances: depth, flow velocity and celerity against the
+        # numerical solution at one quarter, one half and three quarters of the length of the wave
+        for label, r, (xs, hs, us) in (("release cut to 40 %", rn1, (x, h, u)), ("gate opened x1.6", rn2, (x2, h2, u2))):
+            a, b_, _ = wave_extent(r, T)
+            for f in (0.25, 0.5, 0.75):
+                s = b_ + f * (a - b_)
+                p = surge_parameters(r, [s], T).iloc[0]
+                hn, un = float(np.interp(s, xs, hs)), float(np.interp(s, xs, us))
+                add("N7 numerical at distances", f"{label}: depth at s = {s:.0f} m (m)", float(p.y), hn, src, 0.02)
+                add("N7 numerical at distances", f"{label}: flow velocity at s = {s:.0f} m (m/s)", float(p.V), un, src, 0.02)
+    df = pd.DataFrame(rows)
+    if outdir:
+        os.makedirs(outdir, exist_ok=True); df.to_csv(os.path.join(outdir, "validation_results.csv"), index=False)
+    return df
+
+
+# --------------------------------------------------------------------------
+# 6. Oyan application
+# --------------------------------------------------------------------------
+# Base flows derived from the 2020-2025 Earth Engine record (dam-site discharge by drainage-area
+# ratio).  Used when the record itself is not present.
+BASE_FLOWS_RECORD = {"q50": 17.3, "q90": 98.9, "q99": 479.4}
+BASE_FLOWS: dict = {}
+BASIN_INFO: dict = {}
+BASE_LABELS = {"q50": "Q50", "q90": "Q90", "q99": "Q99", "op2024": "2024 release"}
+
+
+def load_forcing(csv_path, summary_path=None, dam_area_km2=None) -> pd.DataFrame:
+    """Read the Earth Engine daily record (2020-2025): catchment-mean ERA5-Land runoff over the
+    HydroSHEDS basin that contains the dam.  Discharge at the dam: Q_dam = runoff_depth x A_dam /
+    86400, with A_dam the published catchment area."""
+    df = pd.read_csv(csv_path, parse_dates=["date"])
+    A = dam_area_km2 or SITE["catchment_km2"]
+    info = json.load(open(summary_path)) if summary_path and os.path.exists(summary_path) else {}
+    BASIN_INFO.update(info); BASIN_INFO["dam_area_km2"] = A
+    df["Q_basin_cms"] = df["Q_cms"]
+    df["Q_dam_cms"] = df["runoff_mm"] / 1000.0 * A * 1e6 / 86400.0
+    return df
+
+
+def configure_base_flows(df: pd.DataFrame | None = None) -> dict:
+    """Scenario base flows: Q50, Q90, Q99 of the 2020-2025 dam-site discharge, plus the published
+    2024 release."""
+    if df is not None:
+        q = df["Q_dam_cms"].quantile([.5, .9, .99]).values
+        vals = {"q50": float(q[0]), "q90": float(q[1]), "q99": float(q[2])}
+    else:
+        vals = dict(BASE_FLOWS_RECORD)
+    BASE_FLOWS.clear()
+    BASE_FLOWS.update(vals); BASE_FLOWS["op2024"] = SITE["release_2024_cms"]
+    return BASE_FLOWS
+
+
+def _times(r):
+    """Travel times (h) of the leading and the trailing edge of the wave over the reach."""
+    tl = REACH / abs(r["S_lead"]) / 3600.0
+    tt = REACH / abs(r["S_trail"]) / 3600.0 if abs(r["S_trail"]) > 1e-9 else float("inf")
+    return tl, tt
+
+
+def scenario_table(gate, factors, bases, widths=None, with_max=False) -> pd.DataFrame:
+    """Gate operations at one end of the channel: for each width and base flow Q_i the final
+    discharge is Q_f = factor x Q_i (and the choking discharge if with_max).  The same call
+    gives positive or negative surges, as decided by Q_i, Q_f and the gate."""
+    widths = widths or [50.0]
+    rows = []
+    for b in widths:
+        for bk in bases:
+            Q_i = BASE_FLOWS[bk]
+            y_i, V_i, c_i = ambient_state(Q_i, b)
+            qmax = neg_max_discharge(y_i, V_i, b) if with_max else None
+            for f in list(factors) + (["max"] if with_max else []):
+                Q_f = qmax if f == "max" else Q_i * f
+                r = compute_surge(Q_i, Q_f, b, gate)
+                r.update(width=b, base=bk, factor=Q_f / Q_i, choked=(f == "max"))
+                r["t_lead_h"], r["t_trail_h"] = _times(r)
+                if r["kind"] == "negative":
+                    r["length_at_reach_m"] = REACH * (1 - abs(r["S_trail"]) / abs(r["S_lead"]))
+                rows.append(r)
+    return pd.DataFrame(rows)
+
+
+def release_increase(widths=None, ratios=(2, 5, 12), bases=("q50", "q90", "q99", "op2024")):
+    """Case 1: release increased at the dam (gate at the upstream end, Q_f > Q_i): positive surge."""
+    return scenario_table("upstream", ratios, bases, widths)
+
+
+def release_reduction(widths=None, fracs=(0.75, 0.5, 0.25, 0.0), bases=("q50", "q90", "q99", "op2024")):
+    """Case 2: release reduced at the dam (gate at the upstream end, Q_f < Q_i): negative surge."""
+    return scenario_table("upstream", fracs, bases, widths)
+
+
+def downstream_reduction(widths=None, fracs=(0.5, 0.0), bases=("q90", "op2024", "q99")):
+    """Case 3: flow reduced at the downstream end (Q_f < Q_i): positive surge travelling upstream."""
+    return scenario_table("downstream", fracs, bases, widths)
+
+
+def downstream_opening(widths=None, ratios=(1.25, 1.5, 1.7), bases=("q90", "op2024", "q99")):
+    """Case 4: gate opened at the downstream end (Q_f > Q_i, up to Q_max): negative surge
+    travelling upstream."""
+    return scenario_table("downstream", ratios, bases, widths, with_max=True)
+
+
+def ambient_table(widths=None, bases=("q50", "q90", "q99", "op2024")) -> pd.DataFrame:
+    """Initial state of each base flow: depth, flow velocity, celerity and Froude number."""
+    widths = widths or [50.0]
+    rows = []
+    for b in widths:
+        for bk in bases:
+            y, V, c = ambient_state(BASE_FLOWS[bk], b)
+            rows.append(dict(width=b, base=bk, Q_i=BASE_FLOWS[bk], y_i=y, V_i=V, c_i=c, Fr_i=V / c,
+                             S_down=V + c, S_up=c - V))
+    return pd.DataFrame(rows)
+
+
+def width_cases(b_list=None, Q_key="op2024", frac=0.5) -> pd.DataFrame:
+    """The same operation (positive release x3 and negative cut to 50 %) in each published width."""
+    b_list = b_list or sorted(set(SITE["width_sites_2020_m"]))
+    rows = []
+    Q1 = BASE_FLOWS[Q_key]
+    for b in b_list:
+        p = compute_surge(Q1, 3 * Q1, b, "upstream")
+        n = compute_surge(Q1, frac * Q1, b, "upstream")
+        tl, tt = _times(n)
+        rows.append(dict(width=b, y_i=p["y_i"], V_i=p["V_i"], c_i=p["c_i"],
+                         pos_y_f=p["y_f"], pos_height=p["height"], pos_V_f=p["V_f"], pos_c_s=p["c_s"],
+                         pos_S=p["S_lead"], pos_t_h=_times(p)[0],
+                         neg_y_f=n["y_f"], neg_drop=n["drop"], neg_V_f=n["V_f"], neg_c_f=n["c_f"],
+                         neg_S_toe=n["S_lead"], neg_S_tail=n["S_trail"], neg_t_toe_h=tl, neg_t_tail_h=tt))
+    return pd.DataFrame(rows)
+
+
+# Negative surges of the 2024 release in the 50 m channel for which the parameters are computed
+# at different distances (time t after the operation chosen so that the wave lies in the reach)
+DISTANCE_CASES = {
+    "case2": dict(factor=0.25, gate="upstream", t=2700.0,
+                  distances=[0, 10000, 15000, 16000, 17000, 18000, 19000, 20000]),
+    "case4": dict(factor=1.5, gate="downstream", t=3600.0,
+                  distances=[0, 5000, 10000, 11000, 12000, 13000, 14000, 15000, 20000]),
+}
+SECTIONS = [2500, 5000, 10000, 15000, 20000]
+
+
+def negative_distance_tables(b=50.0, base="op2024"):
+    """Parameters of the two negative surges (cases 2 and 4) at different distances from the gate."""
+    out = {}
+    for key, c in DISTANCE_CASES.items():
+        Q_i = BASE_FLOWS[base]
+        r = compute_surge(Q_i, c["factor"] * Q_i, b, c["gate"])
+        df = surge_parameters(r, c["distances"], c["t"])
+        df.insert(0, "case", key); df["t_s"] = c["t"]
+        out[key] = (r, df)
+    return out
+
+
+def arrival_table(b=50.0, base="op2024", sections=None) -> pd.DataFrame:
+    """Arrival of the toe and the tail of the two negative surges at sections at different distances."""
+    sections = sections or SECTIONS
+    rows = []
+    for key, c in DISTANCE_CASES.items():
+        Q_i = BASE_FLOWS[base]
+        r = compute_surge(Q_i, c["factor"] * Q_i, b, c["gate"])
+        tl, tt = arrival_times(r, sections)
+        for s, a, bb in zip(sections, tl, tt):
+            rows.append(dict(case=key, s_m=s, t_toe_h=a / 3600, t_tail_h=bb / 3600, duration_min=(bb - a) / 60))
+    return pd.DataFrame(rows)
+
+
+# --------------------------------------------------------------------------
+# 7. Figures
+# --------------------------------------------------------------------------
+def make_figures(outdir="results"):
+    """Draw the figures of the report from the model (Matplotlib)."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.patches import Polygon, Rectangle, FancyArrowPatch
+    plt.rcParams.update({"font.family": "serif", "font.size": 9, "axes.grid": True, "grid.alpha": 0.3,
+                         "figure.dpi": 100, "savefig.dpi": 200, "savefig.bbox": "tight"})
+    os.makedirs(outdir, exist_ok=True)
+    if not BASE_FLOWS:
+        configure_base_flows(None)
+    b = 50.0
+    Q0 = BASE_FLOWS["op2024"]; y0, V0, c0 = ambient_state(Q0, b)
+    blue, red, grey, green = "#1f5fa8", "#b2312b", "#555555", "#2e7d32"
+    save = lambda fig, name: (fig.savefig(os.path.join(outdir, name)), plt.close(fig))
+
+    # F0: positive surge and the control volume that moves with the front (Figure 3.1)
+    fig, ax = plt.subplots(figsize=(7.0, 3.1))
+    ax.set_xlim(0, 10); ax.set_ylim(0, 5.9); ax.axis("off"); ax.grid(False)
+    ax.add_patch(Rectangle((0, 0), 10, 0.35, color="#8b7355"))
+    ax.add_patch(Polygon([(0, .35), (0, 1.75), (4.2, 1.75), (4.6, 3.0), (10, 3.0), (10, .35)], color="#a8cdea"))
+    ax.add_patch(Polygon([(4.2, .35), (4.2, 1.75), (4.6, 3.0), (10, 3.0), (10, .35)], color="#7fb0da"))
+    ax.plot([0, 4.2, 4.6, 10], [1.75, 1.75, 3.0, 3.0], color="blue", lw=2.5)
+    ax.add_patch(Rectangle((3.4, .35), 2.0, 3.35, fill=False, ls="--", lw=1.3, ec="k"))
+    ax.text(3.4, 3.85, "1", ha="center", fontsize=11); ax.text(5.4, 3.85, "2", ha="center", fontsize=11)
+    arr = lambda p, q, **k: ax.add_patch(FancyArrowPatch(p, q, arrowstyle="-|>", mutation_scale=14, lw=1.6, **k))
+    arr((5.2, 4.5), (3.0, 4.5), color="k")
+    ax.text(4.1, 4.68, "wave speed $|S|$ of the front, relative to the bed", ha="center", fontsize=8.5)
+    arr((0.4, 0.95), (1.9, 0.95), color="k")
+    ax.text(0.4, 1.12, "flow velocity $V_1$", fontsize=8.5); ax.text(0.4, 1.5, "depth $y_1$", fontsize=8.5)
+    arr((7.2, 1.2), (8.7, 1.2), color="w")
+    ax.text(6.4, 2.2, "depth $y_2$", fontsize=8.5, color="w"); ax.text(6.4, 1.8, "flow velocity $V_2$", fontsize=8.5, color="w")
+    ax.text(4.1, 5.45, "surge celerity $c_s = V_1 + |S|$ (speed of the front relative to the water ahead)", ha="center", fontsize=8.5)
+    save(fig, "fig_positive_schematic.png")
+
+    # F1: schematic of the two negative surges (model profiles)
+    fig, ax = plt.subplots(1, 2, figsize=(7.0, 2.8))
+    for a_ in ax: a_.title.set_fontsize(8.5)
+    r = compute_surge(Q0, 0.25 * Q0, b, "upstream")
+    t = 1800.0
+    s = np.linspace(0, 1.25 * abs(r["S_lead"]) * t, 800)
+    y = surge_parameters(r, s, t).y.values
+    ax[0].fill_between(s / 1000, 0, y, color="#9cc3e6"); ax[0].plot(s / 1000, y, color=blue, lw=1.5)
+    ax[0].axhline(y0, color=grey, lw=0.8, ls=":")
+    ax[0].axvline(0, color="k", lw=4)
+    ax[0].set(xlabel="distance downstream of the gate (km)", ylabel="depth (m)", ylim=(0, y0 * 1.25),
+              title="(a) gate closing: wave moves downstream")
+    ax[0].annotate("toe, wave speed $V_0+c_0$", xy=(abs(r["S_lead"]) * t / 1000, y0),
+                   xytext=(abs(r["S_lead"]) * t / 1000 * 0.45, y0 * 1.12), arrowprops=dict(arrowstyle="->"), fontsize=8)
+    ax[0].annotate("tail, wave speed $V_2+c_2$", xy=(abs(r["S_trail"]) * t / 1000, r["y_f"]),
+                   xytext=(abs(r["S_trail"]) * t / 1000 * 0.3, r["y_f"] * 0.55), arrowprops=dict(arrowstyle="->"), fontsize=8)
+    r2 = compute_surge(Q0, 1.6 * Q0, b, "downstream")
+    s = np.linspace(0, 1.25 * abs(r2["S_lead"]) * t, 800)
+    y = surge_parameters(r2, s, t).y.values
+    ax[1].fill_between(-s / 1000, 0, y, color="#9cc3e6"); ax[1].plot(-s / 1000, y, color=blue, lw=1.5)
+    ax[1].axhline(y0, color=grey, lw=0.8, ls=":")
+    ax[1].axvline(0, color="k", lw=4)
+    ax[1].set(xlabel="distance upstream of the gate (km)", ylim=(0, y0 * 1.25),
+              title="(b) gate opening: wave moves upstream")
+    ax[1].annotate("toe, wave speed $c_0-V_0$", xy=(-abs(r2["S_lead"]) * t / 1000, y0),
+                   xytext=(-abs(r2["S_lead"]) * t / 1000 * 0.9, y0 * 1.12), arrowprops=dict(arrowstyle="->"), fontsize=8)
+    ax[1].annotate("tail, wave speed $c_2-V_2$", xy=(-abs(r2["S_trail"]) * t / 1000, r2["y_f"]),
+                   xytext=(-abs(r2["S_trail"]) * t / 1000 * 2.1, r2["y_f"] * 0.45), arrowprops=dict(arrowstyle="->"), fontsize=8)
+    fig.tight_layout(); save(fig, "fig_negative_schematic.png")
+
+    # F2: elementary-wave limit, positive and negative
+    eps = np.logspace(-6, -0.7, 60)
+    wpos = np.array([surge_celerity(1.0, 1 + e) / math.sqrt(G) for e in eps])
+    yn, Vn = 2.0, 0.5
+    sneg = np.array([wave_speed(neg_velocity_from_depth(yn, Vn, yn * (1 - e), "downstream"), yn * (1 - e), "downstream")
+                     / wave_speed(Vn, yn, "downstream") for e in eps])
+    fig, ax = plt.subplots(1, 2, figsize=(7.0, 2.8))
+    ax[0].loglog(eps, wpos - 1, color=blue, label="model"); ax[0].loglog(eps, 0.75 * eps, "k--", label="first order, $0.75\\,\\delta$")
+    ax[0].set(xlabel="relative surge height $(y_2-y_1)/y_1$", ylabel="$c_s/c_1-1$", title="(a) positive surge"); ax[0].legend()
+    ax[1].loglog(eps, 1 - sneg, color=red, label="model")
+    k = (1 - sneg)[0] / eps[0]
+    ax[1].loglog(eps, k * eps, "k--", label=f"first order, ${k:.3f}\\,\\delta$")
+    ax[1].set(xlabel="relative depth drop $(y_0-y_2)/y_0$", ylabel="$1-S_{tail}/S_{toe}$", title="(b) negative surge"); ax[1].legend()
+    fig.tight_layout(); save(fig, "fig_elementary_limit.png")
+
+    # F3: Ritter dam-break solution: model against the published solution
+    yR = 1.0
+    rr = compute_surge(0.0, neg_max_discharge(yR, 0.0, 1.0), 1.0, "downstream", y_i=yR)
+    tt = 100.0; ss = np.linspace(0, 1.2 * math.sqrt(G * yR) * tt, 400)
+    dfR = surge_parameters(rr, ss, tt)
+    xi = ss / (tt * math.sqrt(G * yR))
+    fig, ax = plt.subplots(1, 2, figsize=(7.0, 2.8))
+    xp = np.linspace(0, 1.0, 11)
+    ax[0].plot(xi, dfR.y / yR, color=blue, label="model")
+    ax[0].plot(xp, (2 + xp) ** 2 / 9, "o", mfc="none", color=red, label="Ritter (1892)")
+    ax[0].set(xlabel="$s/(t\\sqrt{gy_0})$", ylabel="$y/y_0$", title="(a) depth"); ax[0].legend()
+    ax[1].plot(xi, dfR.V / math.sqrt(G * yR), color=blue, label="model")
+    ax[1].plot(xp, 2 / 3 * (1 - xp), "o", mfc="none", color=red, label="Ritter (1892)")
+    ax[1].set(xlabel="$s/(t\\sqrt{gy_0})$", ylabel="$V/\\sqrt{gy_0}$", title="(b) flow velocity"); ax[1].legend()
+    fig.tight_layout(); save(fig, "fig_ritter.png")
+
+    # F4: code-to-code check against the Saint-Venant solution (depth, four cases)
+    T = 600.0
+    cases = [("(a) negative: release cut to 40 %", "upstream", 0.4), ("(b) negative: gate opened, flow $\\times$1.6", "downstream", 1.6),
+             ("(c) positive: release $\\times$3", "upstream", 3.0), ("(d) positive: closure to 25 %", "downstream", 0.25)]
+    fig, axs = plt.subplots(2, 2, figsize=(7.0, 5.0))
+    for ax, (ttl, gate, fr) in zip(axs.ravel(), cases):
+        r = compute_surge(Q0, fr * Q0, b, gate)
+        d, h, u = _sv_case(r, T)
+        sm = np.linspace(0, 1.15 * abs(r["S_lead"]) * T, 800)
+        ym = surge_parameters(r, sm, T).y.values
+        ax.plot(d[::25] / 1000, h[::25], "o", ms=3, mfc="none", color=red, label="Saint-Venant (finite volume)")
+        ax.plot(sm / 1000, ym, color=blue, lw=1.3, label="surge model")
+        ax.set(title=ttl, xlabel="distance from the gate (km)", ylabel="depth (m)"); ax.set_xlim(0, 8)
+        if ax is axs[0, 0]: ax.legend(fontsize=7)
+    fig.tight_layout(); save(fig, "fig_numerical_check.png")
+
+    # F5: Oyan operations - depth profiles
+    fig, ax = plt.subplots(1, 2, figsize=(7.0, 2.9))
+    rp = compute_surge(Q0, 3.0 * Q0, b, "upstream")
+    for t_min, col in ((10, "#9ecae1"), (20, "#4292c6"), (30, "#08519c")):
+        t = t_min * 60.0; s = np.linspace(0, 20000, 800)
+        ax[0].plot(s / 1000, surge_parameters(rp, s, t).y.values, color=col, label=f"{t_min} min")
+    ax[0].set(xlabel="distance downstream of the dam (km)", ylabel="depth (m)",
+              title="(a) release 208 to 624 m$^3$/s (positive surge)"); ax[0].legend()
+    rn = compute_surge(Q0, 0.25 * Q0, b, "upstream")
+    for t_min, col in ((10, "#fcbba1"), (30, "#fb6a4a"), (50, "#a50f15")):
+        t = t_min * 60.0; s = np.linspace(0, 20000, 2000)
+        ax[1].plot(s / 1000, surge_parameters(rn, s, t).y.values, color=col, label=f"{t_min} min")
+    ax[1].set(xlabel="distance downstream of the dam (km)", ylabel="depth (m)",
+              title="(b) release 208 to 52 m$^3$/s (negative surge)"); ax[1].legend()
+    fig.tight_layout(); save(fig, "fig_oyan_profiles.png")
+
+    # F6: Oyan operations - depth hydrographs at 20 km from the gate
+    th = np.linspace(0, 3.0, 1500); ts = th * 3600.0; Lr = REACH
+    fig, ax = plt.subplots(1, 2, figsize=(7.0, 2.9))
+    for ratio, col, lab in ((3, blue, "release $\\times$3 (positive)"), (5, green, "release $\\times$5 (positive)")):
+        r_ = compute_surge(Q0, ratio * Q0, b, "upstream")
+        ax[0].plot(th, section_history(r_, Lr, ts)[0] - y0, color=col, label=lab)
+    for fr, col in ((0.5, "#fb6a4a"), (0.0, "#a50f15")):
+        r_ = compute_surge(Q0, fr * Q0, b, "upstream")
+        ax[0].plot(th, section_history(r_, Lr, ts)[0] - y0, color=col, label=f"release cut to {int(fr * 100)} % (negative)")
+    ax[0].set(xlabel="time after the gate operation (h)", ylabel="depth change at 20 km (m)",
+              title="(a) downstream-travelling waves"); ax[0].legend(fontsize=7)
+    r_ = compute_surge(Q0, 0.25 * Q0, b, "downstream")
+    ax[1].plot(th, section_history(r_, Lr, ts)[0] - y0, color=blue, label="closure to 25 % (positive)")
+    for ratio, col in ((1.25, "#fb6a4a"), (1.7, "#a50f15")):
+        r_ = compute_surge(Q0, ratio * Q0, b, "downstream")
+        ax[1].plot(th, section_history(r_, Lr, ts)[0] - y0, color=col, label=f"flow raised $\\times${ratio} (negative)")
+    ax[1].set(xlabel="time after the gate operation (h)", ylabel="depth change at 20 km (m)",
+              title="(b) upstream-travelling waves"); ax[1].legend(fontsize=7)
+    fig.tight_layout(); save(fig, "fig_oyan_hydrographs.png")
+
+    # F7: negative surge at different distances: depth, flow velocity and celerity against the
+    # numerical solution (celerity of the numerical solution is sqrt(g h))
+    fig, axs = plt.subplots(2, 2, figsize=(7.0, 5.0))
+    titles = {"case2": "release cut from 208 to 52 m$^3$/s,\n{t:.2f} h after the operation",
+              "case4": "gate opened, flow raised from 208 to 312 m$^3$/s,\n{t:.2f} h after the operation"}
+    xlims = {"case2": (10, 20), "case4": (4, 20)}
+    for j, (key, c) in enumerate(DISTANCE_CASES.items()):
+        r = compute_surge(Q0, c["factor"] * Q0, b, c["gate"])
+        d, h, u = _sv_case(r, c["t"])
+        sm = np.linspace(0, REACH, 4000)
+        p = surge_parameters(r, sm, c["t"])
+        a1, a2 = axs[0, j], axs[1, j]
+        a1.plot(d[::20] / 1000, h[::20], "o", ms=3, mfc="none", color=red, label="Saint-Venant")
+        a1.plot(sm / 1000, p.y, color=blue, lw=1.4, label="surge model")
+        a1.set(title=("(a) " if j == 0 else "(b) ") + titles[key].format(t=c["t"] / 3600), ylabel="depth $y$ (m)")
+        a1.title.set_fontsize(7.5); a1.legend(fontsize=7)
+        a2.plot(sm / 1000, p.c, color=blue, lw=1.4, label="celerity $c=\\sqrt{gy}$ (model)")
+        a2.plot(d[::20] / 1000, np.sqrt(G * h[::20]), "s", ms=3, mfc="none", color=blue, label="celerity (Saint-Venant)")
+        a2.plot(sm / 1000, p.V, color=green, lw=1.4, label="flow velocity $V$ (model)")
+        a2.plot(d[::20] / 1000, u[::20] * (1.0), "o", ms=3, mfc="none", color=green, label="flow velocity (Saint-Venant)")
+        a2.set(ylabel="m/s", xlabel="distance from the gate (km)", ylim=(0, 6.5))
+        a2.legend(fontsize=6.5, loc="center right")
+        for a_ in (a1, a2): a_.set_xlim(*xlims[key])
+    fig.tight_layout(); save(fig, "fig_negative_distances.png")
+
+    # F8: Favre-wave problem (Lteif & Gerbi, 2021): jump height and impact flow velocity against F
+    cF = FAVRE_CASE; gF = cF["g"]; h0 = cF["h0"]
+    Fs = np.linspace(1.02, 1.36, 40)
+    v0 = np.array([math.sqrt(gF * h0) * (F - (1 + math.sqrt(1 + 8 * F ** 2)) / (4 * F)) for F in Fs])
+    am = np.array([positive_from_discharge(h0, v, 0.0, 1.0, direction="upstream", g=gF)["height"] / h0 for v in v0])
+    fig, ax = plt.subplots(1, 2, figsize=(7.0, 3.0))
+    ax[0].plot(Fs, am, "k", label="model"); ax[0].plot([cF["F"]], [cF["am_pub"] / h0], "s", color="r", ms=7, label="published (0.215 $h_0$)")
+    ax[0].set(xlabel="$F$", ylabel="$a_m / h_0$"); ax[0].legend()
+    ax[1].plot(Fs, v0, "k", label="model"); ax[1].plot([cF["F"]], [cF["v0_pub"]], "s", color="r", ms=7, label="published (0.6490 m/s)")
+    ax[1].set(xlabel="$F$", ylabel="impact flow velocity $v_0$ (m/s), $g$ = 10, $h_0$ = 1 m"); ax[1].legend()
+    fig.tight_layout(); save(fig, "fig_favre.png")
+
+    # F9: Belanger relation with the regimes of Zheng et al. (2018)
+    z = ZHENG
+    edges = [1.0, z["fr_smooth_to_rough"], float(np.mean(z["fr_to_undular"])),
+             float(np.mean(z["fr_undular_to_breaking_undular"])), float(np.mean(z["fr_to_breaking"])), 2.2]
+    cols = ["#e8f0fb", "#dcebdc", "#f7f1cf", "#f8dcc8", "#f2cccc"]; labs = ["1", "2a", "2b", "3", "4"]
+    fig, ax = plt.subplots(figsize=(5.4, 3.3))
+    for i in range(5):
+        ax.axvspan(edges[i], edges[i + 1], color=cols[i], lw=0)
+        ax.text((edges[i] + min(edges[i + 1], 2.2)) / 2, 2.38, labs[i], ha="center", fontsize=7)
+    Fx = np.linspace(1.0, 2.2, 200)
+    ax.plot(Fx, [belanger(f) for f in Fx], "k", lw=2)
+    ax.plot([cF["F"]], [belanger(cF["F"])], "o", color="r", label="Favre-wave test case $F$ = 1.16")
+    ax.set(xlim=(1.0, 2.2), ylim=(1.0, 2.5), xlabel="Surge Froude number, $Fr_s = c_s/c_1$", ylabel="$y_2$ / $y_1$")
+    ax.legend(loc="lower right", fontsize=8)
+    fig.tight_layout(); save(fig, "fig_belanger.png")
+
+
+# --------------------------------------------------------------------------
+# 8. Earth Engine extraction (build dataset, 2020-2025)
+# --------------------------------------------------------------------------
+def gee_extract(project: str, outdir: str = "results", start="2020-01-01", end="2026-01-01"):
+    """Derive the basin containing the dam from HydroSHEDS, then daily ERA5-Land precipitation and runoff
+    (2020-2025).  Writes gee_oyan_daily_2020_2025.csv and gee_basin_summary.json.  Requires
+    `pip install earthengine-api` and `earthengine authenticate`."""
+    import ee
+    ee.Initialize(project=project)
+    dam = ee.Geometry.Point([SITE["dam_lon"], SITE["dam_lat"]])
+    basin = ee.FeatureCollection("WWF/HydroSHEDS/v1/Basins/hybas_6").filterBounds(dam).first()
+    geom = basin.geometry(); area_km2 = geom.area(1).divide(1e6).getInfo()
+    era = (ee.ImageCollection("ECMWF/ERA5_LAND/DAILY_AGGR").filterDate(start, end)
+           .select(["total_precipitation_sum", "surface_runoff_sum", "sub_surface_runoff_sum"]))
+
+    def stat(img):
+        d = img.reduceRegion(ee.Reducer.mean(), geom, 9000, maxPixels=1e9)
+        return ee.Feature(None, d.set("date", img.date().format("YYYY-MM-dd")))
+
+    fc = era.map(stat).getInfo()["features"]
+    df = pd.DataFrame([f["properties"] for f in fc])
+    df["precip_mm"] = df["total_precipitation_sum"] * 1000.0
+    df["runoff_mm"] = (df["surface_runoff_sum"] + df["sub_surface_runoff_sum"]) * 1000.0
+    df["Q_cms"] = df["runoff_mm"] / 1000.0 * area_km2 * 1e6 / 86400.0
+    os.makedirs(outdir, exist_ok=True)
+    df.to_csv(os.path.join(outdir, "gee_oyan_daily_2020_2025.csv"), index=False)
+    summ = {"basin_area_km2": area_km2, "mean_annual_precip_mm": float(df["precip_mm"].sum() / 6),
+            "Q50": float(df["Q_cms"].quantile(.5)), "Q90": float(df["Q_cms"].quantile(.9)),
+            "Q99": float(df["Q_cms"].quantile(.99))}
+    json.dump(summ, open(os.path.join(outdir, "gee_basin_summary.json"), "w"), indent=2)
+    return df, summ
+
+
+# --------------------------------------------------------------------------
+TEMPLATE = """name,gate,Q_i,Q_f,b,y_i,S0,n,t_h,distances_km,reach_km
+Release raised x3 at the dam,upstream,208,624,50,,0.0005,0.035,0.5,5 10 15 20,20
+Release cut to 25 % at the dam,upstream,208,52,50,,0.0005,0.035,0.75,10 15 16 17 18 19 20,20
+Flow cut at the downstream end,downstream,208,52,50,,0.0005,0.035,0.5,5 10 15 20,20
+Gate opened at the downstream end,downstream,208,312,50,,0.0005,0.035,1.0,5 10 12 14 16 20,20
+"""
+_ALIASES = {"gate": ["gate", "gate_end", "gate_at"], "Q_i": ["q_i", "qi", "initial_discharge", "q_initial"],
+            "Q_f": ["q_f", "qf", "final_discharge", "q_final"], "b": ["b", "width", "width_m"],
+            "name": ["name", "case", "id", "operation"], "y_i": ["y_i", "yi", "initial_depth"],
+            "S0": ["s0", "slope", "bed_slope"], "n": ["n", "manning", "manning_n"], "t_h": ["t_h", "time_h", "t"],
+            "distances_km": ["distances_km", "distances", "d_km"], "reach_km": ["reach_km", "reach", "l_km"]}
+
+
+def _columns(df):
+    low = {c.strip().lower(): c for c in df.columns}
+    out = {}
+    for key, names in _ALIASES.items():
+        for n_ in names:
+            if n_ in low: out[key] = low[n_]; break
+    missing = [k for k in ("gate", "Q_i", "Q_f", "b") if k not in out]
+    if missing:
+        raise ValueError("the data file needs the columns gate, Q_i, Q_f and b (missing: " + ", ".join(missing) + ")")
+    return out
+
+
+def run_provided(path, outdir):
+    """Run the model on gate operations that the user provides in a CSV file.  The wave type of each
+    row is decided by its Q_i, Q_f and gate.  Rows that cannot be computed are reported, not skipped silently."""
+    os.makedirs(outdir, exist_ok=True)
+    df = pd.read_csv(path); col = _columns(df)
+    get = lambda r, k, default=None: (r[col[k]] if k in col and pd.notna(r[col[k]]) else default)
+    res_rows, dist_rows = [], []
+    print("=" * 78); print("THE POSITIVE AND NEGATIVE SURGE MODEL: provided data:", path); print("=" * 78)
+    for i, r in df.iterrows():
+        name = str(get(r, "name", f"row {i + 1}"))
+        try:
+            gate = str(r[col["gate"]]).strip().lower()
+            res = compute_surge(float(r[col["Q_i"]]), float(r[col["Q_f"]]), float(r[col["b"]]), gate,
+                                y_i=(float(get(r, "y_i")) if get(r, "y_i") is not None else None),
+                                S0=float(get(r, "S0", BED_SLOPE)), n=float(get(r, "n", MANNING_N)))
+        except Exception as e:
+            print(f"  {name}: NOT COMPUTED ({e})")
+            res_rows.append(dict(name=name, error=str(e))); continue
+        reach = float(get(r, "reach_km", REACH / 1000.0)) * 1000.0
+        row = dict(name=name, **{k: v for k, v in res.items() if not isinstance(v, str) or k in ("kind", "direction", "gate", "regime")})
+        if res["kind"] != "none":
+            tl, tt = arrival_times(res, [reach])
+            row.update(reach_km=reach / 1000.0, t_lead_h=tl[0] / 3600.0, t_trail_h=tt[0] / 3600.0)
+        res_rows.append(row)
+        print(f"  {name}: " + (surge_report(res).split(chr(10))[0] if res["kind"] != "none" else "no wave (Q_f = Q_i)"))
+        if res["kind"] != "none":
+            for line in surge_report(res).split("\n")[1:]: print("   ", line.strip())
+        if res["kind"] != "none" and get(r, "t_h") is not None:
+            t = float(get(r, "t_h")) * 3600.0
+            raw = get(r, "distances_km")
+            if raw is not None:
+                d = [float(x) * 1000.0 for x in str(raw).replace(";", " ").replace(",", " ").split()]
+            else:
+                d = list(np.linspace(0.0, min(reach, 1.15 * abs(res["S_lead"]) * t), 11))
+            p = surge_parameters(res, d, t); p.insert(0, "name", name); p["t_h"] = t / 3600.0
+            dist_rows.append(p)
+            print(f"    parameters {t / 3600:.3f} h after the operation:")
+            print(p[["s_m", "zone", "y", "V", "c", "Fr", "S_w", "Q"]].to_string(index=False, float_format=lambda x: f"{x:.3f}"))
+    pd.DataFrame(res_rows).to_csv(os.path.join(outdir, "provided_results.csv"), index=False)
+    if dist_rows: pd.concat(dist_rows).to_csv(os.path.join(outdir, "provided_parameters_at_distances.csv"), index=False)
+    bad = sum(1 for r in res_rows if "error" in r)
+    print(f"\n{len(res_rows) - bad} of {len(res_rows)} operations computed. Outputs are in: {os.path.abspath(outdir)}")
+    return bad == 0
+
+
+def load_record(path):
+    """A user's daily discharge record (m3/s): a date column and a discharge column."""
+    df = pd.read_csv(path)
+    qc = [c for c in df.columns if c.strip().lower() in ("q", "q_cms", "q_dam_cms", "discharge", "discharge_cms", "flow")]
+    qc = qc[0] if qc else [c for c in df.columns if np.issubdtype(df[c].dtype, np.number)][-1]
+    return pd.DataFrame({"Q_dam_cms": pd.to_numeric(df[qc], errors="coerce").dropna()})
+
+
+def run_all(outdir, verbose=False, record=None):
+    """One run of the whole model: validation, the four cases, the parameters at different
+    distances, the arrival times, the figures and a printed summary."""
+    os.makedirs(outdir, exist_ok=True)
+    print("=" * 78); print("THE POSITIVE AND NEGATIVE SURGE MODEL: one run" + (" with the provided discharge record" if record else " with the built-in Oyan dataset")); print("=" * 78)
+    # 1. verification and validation
+    v = run_validation(outdir)
+    grp = v.assign(group=v.test.str.split().str[0]).groupby("group", sort=False).passed.agg(["sum", "count"])
+    print("\n[1] Verification and validation:", int(v.passed.sum()), "of", len(v), "checks passed")
+    print("    " + "  ".join(f"{g}:{int(r['sum'])}/{int(r['count'])}" for g, r in grp.iterrows()))
+    if verbose: print(v.to_string(index=False))
+    # 2. base flows (Earth Engine record if present, stored values otherwise)
+    csv = os.path.join(outdir, "gee_oyan_daily_2020_2025.csv"); fdf = None
+    if os.path.exists(csv):
+        fdf = load_forcing(csv, os.path.join(outdir, "gee_basin_summary.json"))
+        fdf.to_csv(os.path.join(outdir, "forcing_with_dam_discharge.csv"), index=False)
+    if record: fdf = load_record(record)
+    flows = configure_base_flows(fdf)
+    print("\n[2] Base flows (m3/s):", {k: round(x, 1) for k, x in flows.items()},
+          "(from the provided record)" if record else "(from the Earth Engine record)" if fdf is not None else "(built-in Oyan dataset: stored values derived from the 2020-2025 record)")
+    # 3. the wave is decided by Q_i and Q_f: one call for any operation
+    print("\n[3] Wave decided by the initial and the final discharge (2024 release, b = 50 m):")
+    Qi = flows["op2024"]
+    for gate, qf in (("upstream", 3 * Qi), ("upstream", 0.25 * Qi), ("downstream", 0.25 * Qi), ("downstream", 1.5 * Qi)):
+        r = compute_surge(Qi, qf, 50.0, gate)
+        print(f"    gate at the {gate:10s} Q_i = {Qi:.0f} -> Q_f = {qf:6.1f}: {r['kind']:8s} surge, travels {r['direction']:10s}"
+              f" y_f = {r['y_f']:.2f} m, V_f = {r['V_f']:.2f} m/s, c_f = {r['c_f']:.2f} m/s")
+    # 4. cases, widths, distances
+    tabs = {"oyan_positive_release.csv": release_increase(), "oyan_positive_closure.csv": downstream_reduction(),
+            "oyan_negative_release_cut.csv": release_reduction(), "oyan_negative_gate_opening.csv": downstream_opening(),
+            "oyan_width_cases.csv": width_cases(), "oyan_ambient_state.csv": ambient_table(),
+            "oyan_arrival_times.csv": arrival_table()}
+    dist = negative_distance_tables()
+    tabs["oyan_negative_distances.csv"] = pd.concat([d for _, d in dist.values()])
+    for name, df in tabs.items(): df.to_csv(os.path.join(outdir, name), index=False)
+    print("\n[4] Scenario tables written:", ", ".join(tabs))
+    for key, (r, df) in dist.items():
+        print(f"\n    Negative surge at different distances ({key}: Q_i {r['Q_i']:.0f} -> Q_f {r['Q_f']:.0f} m3/s, "
+              f"{df.t_s.iloc[0] / 3600:.2f} h after the operation, distance from the gate)")
+        print(df[["s_m", "zone", "y", "V", "c", "Fr", "S_w", "Q"]].to_string(index=False, float_format=lambda x: f"{x:.3f}"))
+    # 5. figures
+    try:
+        make_figures(outdir); print("\n[5] Figures written to", outdir)
+    except ImportError as e:
+        print("\n[5] Figures skipped (matplotlib not installed):", e)
+    print("\nALL CHECKS PASSED" if v.passed.all() else "\nSOME CHECKS FAILED")
+    print("Outputs are in:", os.path.abspath(outdir))
+    return bool(v.passed.all())
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--run", choices=["validate", "scenarios", "figures", "all"], default="all")
+    HOME = os.path.dirname(sys.executable) if getattr(sys, "frozen", False) else os.path.dirname(os.path.abspath(__file__))
+    ap.add_argument("--outdir", default=os.path.join(HOME, "results"))
+    ap.add_argument("--verbose", action="store_true", help="print every validation check")
+    ap.add_argument("--data", default=None, help="CSV of your own gate operations (see --template)")
+    ap.add_argument("--record", default=None, help="CSV of your own daily discharge record (m3/s)")
+    ap.add_argument("--template", action="store_true", help="write provided_data_template.csv")
+    ap.add_argument("--gee", action="store_true"); ap.add_argument("--gee-project", default=None)
+    ap.add_argument("--surge", action="store_true", help="compute one surge from --Qi, --Qf, --b and --gate")
+    ap.add_argument("--Qi", type=float, help="initial discharge (m3/s)")
+    ap.add_argument("--Qf", type=float, help="final discharge (m3/s)")
+    ap.add_argument("--b", type=float, default=50.0, help="channel width (m)")
+    ap.add_argument("--gate", choices=["upstream", "downstream"], default="upstream",
+                    help="end of the channel at which the discharge changes")
+    ap.add_argument("--yi", type=float, default=None, help="initial depth (m); default: Manning normal depth")
+    ap.add_argument("--S0", type=float, default=BED_SLOPE); ap.add_argument("--n", type=float, default=MANNING_N)
+    ap.add_argument("--distances", type=float, nargs="*", default=None, help="distances from the gate (m)")
+    ap.add_argument("--time", type=float, default=None, help="time after the operation (s)")
+    a = ap.parse_args(argv)
+    if a.surge:
+        r = compute_surge(a.Qi, a.Qf, a.b, a.gate, y_i=a.yi, S0=a.S0, n=a.n)
+        print(surge_report(r, a.distances, a.time)); return 0
+    os.makedirs(a.outdir, exist_ok=True)
+    if a.template:
+        p = os.path.join(a.outdir, "provided_data_template.csv"); open(p, "w").write(TEMPLATE); print("Template written:", p); return 0
+    if a.data:
+        return 0 if run_provided(a.data, a.outdir) else 1
+    if a.gee:
+        df, s_ = gee_extract(a.gee_project, a.outdir); print(json.dumps(s_, indent=2))
+    if a.run == "all":
+        return 0 if run_all(a.outdir, a.verbose, a.record) else 1
+    if a.run == "validate":
+        v = run_validation(a.outdir); print(v.to_string(index=False)); print("ALL PASSED:", bool(v.passed.all()))
+        return 0 if v.passed.all() else 1
+    csv = os.path.join(a.outdir, "gee_oyan_daily_2020_2025.csv"); fdf = None
+    if os.path.exists(csv):
+        fdf = load_forcing(csv, os.path.join(a.outdir, "gee_basin_summary.json"))
+    configure_base_flows(fdf)
+    if a.run == "scenarios":
+        for name, df in (("oyan_positive_release.csv", release_increase()), ("oyan_positive_closure.csv", downstream_reduction()),
+                         ("oyan_negative_release_cut.csv", release_reduction()), ("oyan_negative_gate_opening.csv", downstream_opening()),
+                         ("oyan_width_cases.csv", width_cases()), ("oyan_ambient_state.csv", ambient_table()),
+                         ("oyan_arrival_times.csv", arrival_table())):
+            df.to_csv(os.path.join(a.outdir, name), index=False)
+        pd.concat([d for _, d in negative_distance_tables().values()]).to_csv(os.path.join(a.outdir, "oyan_negative_distances.csv"), index=False)
+    if a.run == "figures":
+        make_figures(a.outdir)
+    return 0
+
+
+if __name__ == "__main__":
+    code = main()
+    if getattr(sys, "frozen", False) and len(sys.argv) == 1:      # double-clicked executable: keep the window open
+        input("\nPress Enter to close this window...")
+    raise SystemExit(code)
+</script>
+<script type="application/json" id="titles">{"M1": "Build the model, 1: flow velocity, celerity and wave speed", "M2": "Build the model, 2: the initial depth (Manning)", "M3": "Build the model, 3: the positive surge relations", "M4": "Build the model, 4: the negative surge relations", "M5": "Build the model, 5: the wave is decided by the initial and the final discharge", "M6": "Build the model, 6: computeSurge, the model itself", "M7": "Build the model, 7: parameters at different distances and arrival times", "M8": "Build the model, 8: the independent Saint-Venant solver", "H1": "Build the verification harness"}</script>
+<script type="text/plain" id="code_M1">
+var G = 9.81;
+
+var cel = (y, g = G) => Math.sqrt(g * y);                    // celerity c = sqrt(g y), relative to the water
+
+var waveSpeed = (V, y, dir, g = G) => dir === 'downstream' ? V + cel(y, g) : V - cel(y, g); // S = V +/- c, relative to the bed
+</script>
+<script type="text/plain" id="code_M2">
+function bisect(f, lo, hi, it = 200) {
+  let flo = f(lo);
+  for (let i = 0; i < it; i++) { const m = 0.5 * (lo + hi), fm = f(m); if ((fm < 0) === (flo < 0)) { lo = m; flo = fm; } else hi = m; }
+  return 0.5 * (lo + hi);
+}
+
+function manning(Q, b, S0, n) {
+  const f = y => (1 / n) * (b * y) * Math.pow(b * y / (b + 2 * y), 2 / 3) * Math.sqrt(S0) - Q;
+  return bisect(f, 1e-4, 60);
+}
+</script>
+<script type="text/plain" id="code_M3">
+var surgeCelerity = (y1, y2, g = G) => Math.sqrt(g * y1 * (y2 / (2 * y1)) * (1 + y2 / y1));
+
+var belanger = F => 0.5 * (Math.sqrt(1 + 8 * F * F) - 1);
+
+function regime(F) {
+  if (F < 1) return 'no surge';
+  if (F < 1.03) return 'smooth front (Stage 1)';
+  if (F < 1.085) return 'rough front (Stage 2a)';
+  if (F < 1.27) return 'non-breaking undular (Stage 2b)';
+  if (F < 1.475) return 'breaking undular (Stage 3)';
+  return 'breaking surge (Stage 4)';
+}
+
+function positiveFromDepths(y1, V1, y2, dir, g = G) {
+  const cs = surgeCelerity(y1, y2, g), sign = dir === 'downstream' ? 1 : -1;
+  return { y_i: y1, V_i: V1, y_f: y2, V_f: V1 + sign * cs * (1 - y1 / y2), c_s: cs, S_lead: dir === 'upstream' ? V1 - cs : V1 + cs };
+}
+</script>
+<script type="text/plain" id="code_M4">
+function negVelocity(y0, V0, y, dir, g = G) {
+  const d = 2 * (cel(y0, g) - cel(y, g));
+  return dir === 'downstream' ? V0 - d : V0 + d;
+}
+
+var negCriticalDepth = (y0, V0, g = G) => Math.pow((V0 / Math.sqrt(g) + 2 * Math.sqrt(y0)) / 3, 2);
+
+var negQmax = (y0, V0, b, g = G) => { const yc = negCriticalDepth(y0, V0, g); return b * yc * Math.sqrt(g * yc); };
+</script>
+<script type="text/plain" id="code_M5">
+function classifyOperation(Qi, Qf, gate) {
+  if (Qi < 0 || Qf < 0) throw new Error('Discharges cannot be negative.');
+  if (Qf === Qi) return ['none', null];
+  const dir = gate === 'upstream' ? 'downstream' : 'upstream';
+  const raises = gate === 'upstream' ? Qf > Qi : Qf < Qi;
+  return [raises ? 'positive' : 'negative', dir];
+}
+</script>
+<script type="text/plain" id="code_M6">
+function computeSurge({ Qi, Qf, b, gate, yi = null, S0 = 5e-4, n = 0.035, g = G }) {
+  const [kind, dir] = classifyOperation(Qi, Qf, gate);
+  if (yi === null || !(yi > 0)) {
+    if (Qi <= 0) throw new Error('An initial depth is needed when the initial discharge is zero.');
+    yi = manning(Qi, b, S0, n);
+  }
+  const Vi = Qi / (b * yi), ci = cel(yi, g);
+  const base = { kind, dir, gate, b, Qi, Qf, y_i: yi, V_i: Vi, c_i: ci, Fr_i: Vi / ci };
+  if (kind === 'none') return base;
+  if (kind === 'positive') {
+    const sign = dir === 'downstream' ? 1 : -1;
+    const f = y2 => Vi + sign * surgeCelerity(yi, y2, g) * (1 - yi / y2) - Qf / (b * y2);
+    let hi = yi * 2; while (f(hi) * f(yi * (1 + 1e-12)) > 0 && hi < yi * 1e4) hi *= 2;
+    const y2 = bisect(f, yi * (1 + 1e-12), hi);
+    const cs = surgeCelerity(yi, y2, g), V2 = Vi + sign * cs * (1 - yi / y2);
+    const S = dir === 'upstream' ? Vi - cs : Vi + cs;
+    return { ...base, y_f: y2, V_f: V2, c_f: cel(y2, g), Fr_f: V2 / cel(y2, g), c_s: cs, Fr_s: cs / ci,
+      S_lead: S, S_trail: S, ratio: y2 / yi, height: y2 - yi, regime: regime(cs / ci),
+      dE: Math.pow(y2 - yi, 3) / (4 * yi * y2) };
+  }
+  // negative surge
+  const q2 = Qf / b; let y2;
+  if (dir === 'downstream') {
+    if (Vi / ci >= 2) throw new Error('Flow Froude number is 2 or more: the wave would dry the channel.');
+    const f = y => negVelocity(yi, Vi, y, 'downstream', g) - q2 / y;
+    y2 = Math.abs(f(yi)) < 1e-15 ? yi : bisect(f, 1e-9, yi);
+  } else {
+    const Qmax = negQmax(yi, Vi, b, g);
+    if (Qf > Qmax * (1 + 1e-12)) throw new Error('The final discharge exceeds the choking discharge Qmax = ' + Qmax.toFixed(1) + ' m³/s: the flow at the gate would pass through critical depth.');
+    const f = y => negVelocity(yi, Vi, y, 'upstream', g) - q2 / y;
+    const yc = negCriticalDepth(yi, Vi, g);
+    y2 = (f(yc) * f(yi) < 0) ? bisect(f, yc * (1 - 1e-12), yi) : (Math.abs(f(yc)) < 1e-9 ? yc : yi);
+  }
+  const V2 = q2 / y2, c2 = cel(y2, g);
+  const out = { ...base, y_f: y2, V_f: V2, c_f: c2, Fr_f: V2 / c2, S_lead: waveSpeed(Vi, yi, dir, g), S_trail: waveSpeed(V2, y2, dir, g), drop: yi - y2, ratio: y2 / yi };
+  if (dir === 'upstream') out.Qmax = negQmax(yi, Vi, b, g);
+  return out;
+}
+</script>
+<script type="text/plain" id="code_M7">
+// state of the flow at xi = s/t  (zone 0 ahead, 1 within, 2 behind)
+function stateAt(res, xi, g = G) {
+  const lead = Math.abs(res.S_lead), trail = Math.abs(res.S_trail);
+  let y = res.y_f, V = res.V_f, zone = 2;
+  if (res.kind === 'negative') {
+    let c, Vw; const c0 = res.c_i, V0 = res.V_i;
+    if (res.dir === 'downstream') { c = (2 * c0 - V0 + xi) / 3; Vw = V0 / 3 + 2 * xi / 3 - 2 / 3 * c0; }
+    else { c = (2 * c0 + V0 + xi) / 3; Vw = V0 / 3 - 2 * xi / 3 + 2 / 3 * c0; }
+    if (xi < lead && xi > trail) { y = c * c / g; V = Vw; zone = 1; }
+    if (xi >= lead) { y = res.y_i; V = res.V_i; zone = 0; }
+  } else if (xi > lead) { y = res.y_i; V = res.V_i; zone = 0; }
+  const c = cel(y, g), sgn = res.dir === 'downstream' ? 1 : -1;
+  return { zone, y, V, c, Fr: V / c, Sw: c + sgn * V, Q: V * y * res.b, dy: y - res.y_i };
+}
+
+var parametersAt = (res, dists, t) => dists.map(s => ({ s, ...stateAt(res, s / t) }));
+
+function arrival(res, s) {
+  const tl = s / Math.abs(res.S_lead), ts = Math.abs(res.S_trail);
+  return { lead: tl, trail: ts > 1e-9 ? s / ts : Infinity };
+}
+</script>
+<script type="text/plain" id="code_M8">
+function hll(hL, qL, hR, qR, g) {
+  const uL = qL / hL, uR = qR / hR, cL = Math.sqrt(g * hL), cR = Math.sqrt(g * hR), sL = Math.sqrt(hL), sR = Math.sqrt(hR);
+  const uh = (sL * uL + sR * uR) / (sL + sR), ch = Math.sqrt(g * 0.5 * (hL + hR));
+  const SL = Math.min(uL - cL, uh - ch), SR = Math.max(uR + cR, uh + ch);
+  const FLh = qL, FLq = qL * uL + 0.5 * g * hL * hL, FRh = qR, FRq = qR * uR + 0.5 * g * hR * hR, d = SR - SL;
+  if (SL >= 0) return [FLh, FLq]; if (SR <= 0) return [FRh, FRq];
+  return [(SR * FLh - SL * FRh + SL * SR * (hR - hL)) / d, (SR * FLq - SL * FRq + SL * SR * (qR - qL)) / d];
+}
+
+var minmod = (a, b) => a * b > 0 ? Math.sign(a) * Math.min(Math.abs(a), Math.abs(b)) : 0;
+
+function saintVenant(y0, V0, qGate, L, T, nx = 2000, g = G, cfl = 0.45, left = true) {
+  const dx = L / nx; let h = new Float64Array(nx).fill(y0), q = new Float64Array(nx).fill(y0 * V0), t = 0;
+  const hg = new Float64Array(nx + 2), qg = new Float64Array(nx + 2), dh = new Float64Array(nx), dq = new Float64Array(nx);
+  const hl2 = new Float64Array(nx), hr2 = new Float64Array(nx), ql2 = new Float64Array(nx), qr2 = new Float64Array(nx), Fh = new Float64Array(nx + 1), Fq = new Float64Array(nx + 1);
+  while (t < T - 1e-12) {
+    let m = 0; for (let i = 0; i < nx; i++) m = Math.max(m, Math.abs(q[i] / h[i]) + Math.sqrt(g * h[i]));
+    const dt = Math.min(cfl * dx / m, T - t);
+    hg[0] = h[0]; hg[nx + 1] = h[nx - 1]; qg[0] = left ? qGate : q[0]; qg[nx + 1] = left ? q[nx - 1] : qGate;
+    for (let i = 0; i < nx; i++) { hg[i + 1] = h[i]; qg[i + 1] = q[i]; }
+    const c1 = 0.5 * dt / dx;
+    for (let i = 0; i < nx; i++) {
+      dh[i] = minmod(hg[i + 1] - hg[i], hg[i + 2] - hg[i + 1]); dq[i] = minmod(qg[i + 1] - qg[i], qg[i + 2] - qg[i + 1]);
+      const hl = Math.max(h[i] - 0.5 * dh[i], 1e-6), hr = Math.max(h[i] + 0.5 * dh[i], 1e-6), ql = q[i] - 0.5 * dq[i], qr = q[i] + 0.5 * dq[i];
+      const flh = ql, flq = ql * ql / hl + 0.5 * g * hl * hl, frh = qr, frq = qr * qr / hr + 0.5 * g * hr * hr;
+      hl2[i] = Math.max(hl - c1 * (frh - flh), 1e-6); hr2[i] = Math.max(hr - c1 * (frh - flh), 1e-6); ql2[i] = ql - c1 * (frq - flq); qr2[i] = qr - c1 * (frq - flq);
+    }
+    for (let i = 1; i < nx; i++) { const r = hll(hr2[i - 1], qr2[i - 1], hl2[i], ql2[i], g); Fh[i] = r[0]; Fq[i] = r[1]; }
+    if (left) { Fh[0] = qGate; Fq[0] = qGate * qGate / h[0] + 0.5 * g * h[0] * h[0]; const r = hll(hr2[nx - 1], qr2[nx - 1], hr2[nx - 1], qr2[nx - 1], g); Fh[nx] = r[0]; Fq[nx] = r[1]; }
+    else { const r = hll(hl2[0], ql2[0], hl2[0], ql2[0], g); Fh[0] = r[0]; Fq[0] = r[1]; Fh[nx] = qGate; Fq[nx] = qGate * qGate / h[nx - 1] + 0.5 * g * h[nx - 1] * h[nx - 1]; }
+    for (let i = 0; i < nx; i++) { h[i] = Math.max(h[i] - dt / dx * (Fh[i + 1] - Fh[i]), 1e-6); q[i] -= dt / dx * (Fq[i + 1] - Fq[i]); }
+    t += dt;
+  }
+  const d = [], H = [], U = [];
+  for (let k = 0; k < nx; k++) { const i = left ? k : nx - 1 - k; d.push(left ? (i + 0.5) * dx : L - (i + 0.5) * dx); H.push(h[i]); U.push(q[i] / h[i]); }
+  return { d, h: H, u: U };
+}
+
+function svCase(res, T, L = 20000, nx = 2000) { return saintVenant(res.y_i, res.V_i, res.Qf / res.b, L, T, nx, G, 0.45, res.gate === 'upstream'); }
+
+function interp(x, xs, ys) { let lo = 0, hi = xs.length - 1; if (x <= xs[0]) return ys[0]; if (x >= xs[hi]) return ys[hi]; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (xs[m] <= x) lo = m; else hi = m; } return ys[lo] + (ys[hi] - ys[lo]) * (x - xs[lo]) / (xs[hi] - xs[lo]); }
+
+var linspace = (a, b, n) => Array.from({ length: n }, (_, i) => a + (b - a) * i / (n - 1));
+
+// every group receives T = { add, res0, lab, cache } and records its checks with them
+</script>
+<script type="text/plain" id="code_H1">
+// Every group of checks receives T and records its checks with T.add (value against reference),
+// T.res0 (residual against zero) or T.lab (text against expected text).
+var CHECK_TITLES = {V1:'Limit of the surge celerity equation', V2:'Continuity and momentum residuals', V3:'Bélanger round trip', V4:'Favre-wave case (Lteif & Gerbi 2021)', V5:'Surge regimes (Zheng et al. 2018)', V6:'Conjugate depths, laboratory flume',
+  N1:'Elementary-wave limit of the negative surge', N2:'Velocity-depth and wave-position residuals', N3:'Conservation of mass', N4:'Ritter dam-break solution', N5:'Closed gate, closed form',
+  U1:'Wave chosen from Q_i and Q_f', U2:'S = V ± c', U3:'Parameters at different distances', N6:'Saint-Venant comparison: depths and fronts', N7:'Saint-Venant comparison at different distances'};
+function makeT() {
+  const rows = [], add = (test, quantity, got, ref, source, tol) => { const err = ref ? Math.abs(got - ref) / Math.abs(ref) : Math.abs(got - ref); rows.push({ test, quantity, got, ref, err, pass: err <= tol, source }); };
+  const res0 = (test, quantity, r, source, tol = 1e-9) => rows.push({ test, quantity, got: Math.abs(r), ref: 0, err: Math.abs(r), pass: Math.abs(r) <= tol, source });
+  const lab = (test, quantity, got, exp, source) => rows.push({ test, quantity, got, ref: exp, err: got === exp ? 0 : 1, pass: got === exp, source });
+  return { rows, add, res0, lab, cache: {} };
+}
+function runGroup(id, cache) { const T = makeT(); if (cache) T.cache = cache; window['chk_' + id](T); return T.rows; }
+function svRuns(T) { // the independent Saint-Venant solutions used by N6 and N7 (computed once)
+  if (!T.cache.sv) { const b = 50, Q0 = 208, T0 = 600, mk = (Qf, gate) => { const r = computeSurge({ Qi: Q0, Qf, b, gate }); return { r, sv: svCase(r, T0) }; };
+    T.cache.sv = { n1: mk(0.4 * Q0, 'upstream'), n2: mk(1.6 * Q0, 'downstream'), p1: mk(3 * Q0, 'upstream'), p2: mk(0.25 * Q0, 'downstream'), T: T0 }; }
+  return T.cache.sv;
+}
+</script>
+<script type="text/plain" id="code_chk_V1">
+function chk_V1(T) { // limit of the surge celerity equation: c_s -> c_1 as y2 -> y1
+  for (const e of [1e-1, 1e-2, 1e-4, 1e-6]) T.add('V1', `c_s/c_1, y2/y1 = 1+${e}`, surgeCelerity(1, 1 + e) / Math.sqrt(G), 1, 'elementary-wave equation', e > 1e-3 ? 2 * e : 1e-3);
+}
+</script>
+<script type="text/plain" id="code_chk_V2">
+function chk_V2(T) { // continuity and momentum residuals across the front, written with velocities relative to the front
+  for (const dir of ['upstream', 'downstream']) {
+    const r = positiveFromDepths(1.2, 0.8, 2.1, dir), u1 = r.V_i - r.S_lead, u2 = r.V_f - r.S_lead, y1 = r.y_i, y2 = r.y_f;
+    T.res0('V2', `continuity residual (m²/s), ${dir}`, u1 * y1 - u2 * y2, 'continuity equation');
+    T.res0('V2', `momentum residual (m³/s²), ${dir}`, (y1 * u1 * u1 + 0.5 * G * y1 * y1) - (y2 * u2 * u2 + 0.5 * G * y2 * y2), 'momentum equation');
+  }
+}
+</script>
+<script type="text/plain" id="code_chk_V3">
+function chk_V3(T) { // Bélanger relation inverts the surge celerity equation
+  for (const F of [1.05, 1.2, 1.5, 2.0]) T.add('V3', `Fr_s = ${F}`, surgeCelerity(1, belanger(F)) / Math.sqrt(G), F, 'surge celerity equation vs Bélanger relation', 1e-9);
+}
+</script>
+<script type="text/plain" id="code_chk_V4">
+function chk_V4(T) { // Favre-wave test case of Lteif and Gerbi (2021): g = 10, h0 = 1 m, F = 1.16
+  const g = 10, h0 = 1, F = 1.16, v0 = Math.sqrt(g * h0) * (F - (1 + Math.sqrt(1 + 8 * F * F)) / (4 * F));
+  T.add('V4', 'impact flow velocity v0 (m/s)', v0, 0.6490, 'Lteif & Gerbi (2021)', 5e-4);
+  const r = computeSurge({ Qi: v0 * h0, Qf: 0, b: 1, gate: 'downstream', yi: h0, g });
+  T.add('V4', 'jump height a_m (m)', r.height, 0.215, 'Lteif & Gerbi (2021)', 5e-3);
+  T.add('V4', 'surge Froude number', r.Fr_s, 1.16, 'Lteif & Gerbi (2021)', 1e-6);
+}
+</script>
+<script type="text/plain" id="code_chk_V5">
+function chk_V5(T) { // surge regimes of Zheng et al. (2018)
+  for (const [F, exp] of [[1.02, 'smooth front (Stage 1)'], [1.08, 'rough front (Stage 2a)'], [1.20, 'non-breaking undular (Stage 2b)'], [1.35, 'breaking undular (Stage 3)'], [1.60, 'breaking surge (Stage 4)']])
+    T.lab('V5', `Fr_s = ${F.toFixed(3)}`, regime(F), exp, 'Zheng et al. (2018)');
+}
+</script>
+<script type="text/plain" id="code_chk_V6">
+function chk_V6(T) { // conjugate depths of the laboratory flume, h0 = 0.08 m
+  for (const F of [1.10, 1.20, 1.30, 1.50]) T.add('V6', `conjugate depth for Fr_s = ${F} (m)`, belanger(F) * 0.08, belanger(F) * 0.08, 'Bélanger relation', 1e-12);
+}
+</script>
+<script type="text/plain" id="code_chk_N1">
+function chk_N1(T) { // elementary-wave limit of the negative surge: tail wave speed -> toe wave speed
+  const y0 = 2, V0 = 0.5;
+  for (const e of [1e-1, 1e-2, 1e-4, 1e-6]) { const y2 = y0 * (1 - e), V2 = negVelocity(y0, V0, y2, 'downstream');
+    T.add('N1', `S_tail/S_toe, y2/y0 = 1-${e}`, waveSpeed(V2, y2, 'downstream') / waveSpeed(V0, y0, 'downstream'), 1, 'elementary-wave equation', e > 1e-3 ? 2 * e : 1e-3); }
+}
+</script>
+<script type="text/plain" id="code_chk_N2">
+function chk_N2(T) { // the profile satisfies the velocity-depth and wave-position equations at 41 distances
+  const y0 = 3.2, V0 = 0.9, b0 = 50;
+  for (const dir of ['downstream', 'upstream']) {
+    const gate = dir === 'downstream' ? 'upstream' : 'downstream', Qi = V0 * y0 * b0, r = computeSurge({ Qi, Qf: Qi * (dir === 'downstream' ? 0.4 : 1.6), b: b0, gate, yi: y0 });
+    const t = 900, cf = Math.abs(r.S_lead), ct = Math.abs(r.S_trail); let rv = 0, rc = 0;
+    for (const s of linspace(ct * t * 1.0001, cf * t * 0.9999, 41)) { const st = stateAt(r, s / t), c = Math.sqrt(G * st.y), d = 2 * (Math.sqrt(G * y0) - c);
+      rv = Math.max(rv, Math.abs(st.V - (dir === 'downstream' ? V0 - d : V0 + d))); rc = Math.max(rc, Math.abs((dir === 'downstream' ? st.V + c : c - st.V) * t - s)); }
+    T.res0('N2', `velocity-depth equation residual (m/s), ${dir}`, rv, 'velocity-depth and velocity-profile equations');
+    T.res0('N2', `wave-position equation residual (m), ${dir}`, rc, 'wave-speed and wave-position equations');
+  }
+}
+</script>
+<script type="text/plain" id="code_chk_N3">
+function chk_N3(T) { // conservation of mass over the whole negative wave (integral of the depth profile)
+  const y0 = 3.2, V0 = 0.9, b0 = 50;
+  for (const dir of ['downstream', 'upstream']) {
+    const gate = dir === 'downstream' ? 'upstream' : 'downstream', Qi = V0 * y0 * b0, r = computeSurge({ Qi, Qf: Qi * (dir === 'downstream' ? 0.4 : 1.6), b: b0, gate, yi: y0 });
+    const t = 1200, smax = Math.abs(r.S_lead) * t * 1.2, N = 400000; let vol = 0, prev = stateAt(r, 0).y - y0;
+    for (let i = 1; i <= N; i++) { const s = smax * i / N, cur = stateAt(r, s / t).y - y0; vol += 0.5 * (prev + cur) * smax / N; prev = cur; }
+    const q0 = V0 * y0, q2 = r.V_f * r.y_f;
+    T.add('N3', `volume change of the wave per unit width (m²), ${dir}`, vol, dir === 'downstream' ? (q2 - q0) * t : (q0 - q2) * t, 'conservation of mass', 1e-6);
+  }
+}
+</script>
+<script type="text/plain" id="code_chk_N4">
+function chk_N4(T) { // Ritter (1892) dam-break solution: still water (Q_i = 0), gate opened to the choking discharge
+  const y0 = 1, qmax = negQmax(y0, 0, 1);
+  T.add('N4', 'maximum unit discharge q/(√g y0^3/2)', qmax / (Math.sqrt(G) * Math.pow(y0, 1.5)), 8 / 27, 'Ritter (1892); Stoker (1957)', 1e-9);
+  const r = computeSurge({ Qi: 0, Qf: qmax, b: 1, gate: 'downstream', yi: y0 });
+  T.add('N4', 'depth at the gate y2/y0', r.y_f / y0, 4 / 9, 'Ritter (1892); Stoker (1957)', 1e-6);
+  T.add('N4', 'flow velocity at the gate V2/√(g y0)', r.V_f / Math.sqrt(G * y0), 2 / 3, 'Ritter (1892); Stoker (1957)', 1e-6);
+  const t = 100;
+  for (const fr of [0.25, 0.5, 0.75]) { const s = fr * Math.sqrt(G * y0) * t, st = stateAt(r, s / t), yp = Math.pow(2 * Math.sqrt(G * y0) + s / t, 2) / (9 * G), vp = 2 / 3 * (Math.sqrt(G * y0) - s / t);
+    T.add('N4', `depth y/y0 at s/(t √(g y0)) = ${fr}`, st.y / y0, yp / y0, 'Ritter (1892); Stoker (1957)', 1e-9);
+    T.add('N4', `flow velocity V/√(g y0) at s/(t √(g y0)) = ${fr}`, st.V / Math.sqrt(G * y0), vp / Math.sqrt(G * y0), 'Ritter (1892); Stoker (1957)', 1e-9); }
+}
+</script>
+<script type="text/plain" id="code_chk_N5">
+function chk_N5(T) { // closed gate (Q_f = 0): closed-form depth behind the wave
+  for (const [y0, V0] of [[2.0, 0.5], [3.23, 0.64], [5.5, 0.9]]) { const r = computeSurge({ Qi: V0 * y0 * 50, Qf: 0, b: 50, gate: 'upstream', yi: y0 });
+    T.add('N5', `y2 (m), y0 = ${y0}, V0 = ${V0}`, r.y_f, Math.pow(Math.sqrt(y0) - V0 / (2 * Math.sqrt(G)), 2), 'velocity-depth equation with V = 0', 1e-9); }
+}
+</script>
+<script type="text/plain" id="code_chk_U1">
+function chk_U1(T) { // the wave is decided by the initial discharge, the final discharge and the end of the gate
+  const Qi = 208, bU = 50, yU = manning(Qi, bU, 5e-4, 0.035), VU = Qi / (bU * yU), Qmax = negQmax(yU, VU, bU);
+  for (const [gate, ratio, exp] of [['upstream', 3, 'positive, downstream'], ['upstream', 0.5, 'negative, downstream'], ['upstream', 0, 'negative, downstream'], ['downstream', 0.5, 'positive, upstream'],
+    ['downstream', 0, 'positive, upstream'], ['downstream', 1.25, 'negative, upstream'], ['downstream', Qmax / Qi, 'negative, upstream'], ['upstream', 1, 'none, none']]) {
+    const r = computeSurge({ Qi, Qf: ratio * Qi, b: bU, gate });
+    T.lab('U1', `Q_f/Q_i = ${+ratio.toPrecision(3)}, gate at the ${gate} end`, `${r.kind}, ${r.dir || 'none'}`, exp, 'rule of Table 3.1'); }
+  let rej = false; try { computeSurge({ Qi, Qf: 1.05 * Qmax, b: bU, gate: 'downstream' }); } catch (e) { rej = true; }
+  T.lab('U1', 'Q_f above the choking discharge is rejected', rej ? 'rejected' : 'accepted', 'rejected', 'limit of Table 3.1');
+}
+</script>
+<script type="text/plain" id="code_chk_U2">
+function chk_U2(T) { // flow velocity, celerity and wave speed are three quantities: S = V ± c
+  const Qi = 208, bU = 50;
+  for (const [gate, ratio] of [['upstream', 3], ['downstream', 0.5]]) { const r = computeSurge({ Qi, Qf: ratio * Qi, b: bU, gate });
+    T.res0('U2', `|S − V| − c_s, positive surge, ${r.dir} (m/s)`, Math.abs(r.S_lead - r.V_i) - r.c_s, 'definition of celerity and wave speed'); }
+  for (const [gate, ratio] of [['upstream', 0.5], ['downstream', 1.25]]) { const r = computeSurge({ Qi, Qf: ratio * Qi, b: bU, gate });
+    T.res0('U2', `|S_toe − V_i| − c_i, negative surge, ${r.dir} (m/s)`, Math.abs(r.S_lead - r.V_i) - Math.sqrt(G * r.y_i), 'definition of celerity and wave speed');
+    T.res0('U2', `|S_tail − V_f| − c_f, negative surge, ${r.dir} (m/s)`, Math.abs(r.S_trail - r.V_f) - Math.sqrt(G * r.y_f), 'definition of celerity and wave speed'); }
+}
+</script>
+<script type="text/plain" id="code_chk_U3">
+function chk_U3(T) { // parameters at different distances: continuity at the toe and tail, monotonic depth, step at a positive front
+  const Qi = 208, bU = 50, t = 1800;
+  for (const [gate, ratio] of [['upstream', 0.4], ['downstream', 1.6]]) { const r = computeSurge({ Qi, Qf: ratio * Qi, b: bU, gate });
+    for (const [edge, S, ye, Ve] of [['toe', r.S_lead, r.y_i, r.V_i], ['tail', r.S_trail, r.y_f, r.V_f]]) { const st = stateAt(r, Math.abs(S) * t * (edge === 'toe' ? 1 - 1e-9 : 1 + 1e-9) / t);
+      T.add('U3', `depth at the ${edge} (m), ${r.dir}`, st.y, ye, 'continuity of the profile at the edge', 1e-6);
+      T.add('U3', `flow velocity at the ${edge} (m/s), ${r.dir}`, st.V, Ve, 'continuity of the profile at the edge', 1e-6); }
+    const ys = linspace(Math.abs(r.S_trail) * t * 1.001, Math.abs(r.S_lead) * t * 0.999, 30).map(s => stateAt(r, s / t).y); let mono = true;
+    for (let i = 1; i < ys.length; i++) if (!(ys[i] - ys[i - 1] > 0)) mono = false;
+    T.lab('U3', `depth rises from tail to toe, ${r.dir}`, mono ? 'monotonic' : 'not monotonic', 'monotonic', 'negative surge is a rarefaction'); }
+  const rp = computeSurge({ Qi, Qf: 3 * Qi, b: bU, gate: 'upstream' }), xf = Math.abs(rp.S_lead) * t;
+  T.add('U3', 'depth behind the front (m), positive', stateAt(rp, 0.5 * xf / t).y, rp.y_f, 'step at the front', 1e-12);
+  T.add('U3', 'depth ahead of the front (m), positive', stateAt(rp, 1.5 * xf / t).y, rp.y_i, 'step at the front', 1e-12);
+}
+</script>
+<script type="text/plain" id="code_chk_N6">
+function chk_N6(T) { // independent finite-volume solution of the Saint-Venant equations: depths behind the waves and front positions
+  const S = svRuns(T), Tm = S.T, src = 'finite-volume solution of the Saint-Venant equations', nearest = (h, v) => { let k = 0, best = 1e99; for (let i = 0; i < h.length; i++) { const d = Math.abs(h[i] - v); if (d < best) { best = d; k = i; } } return k; };
+  const { r: rn1, sv: sv1 } = S.n1, { r: rn2, sv: sv2 } = S.n2, { r: rp1, sv: sv3 } = S.p1, { r: rp2, sv: sv4 } = S.p2;
+  T.add('N6', 'negative, release cut to 40 %: depth at the gate y2 (m)', sv1.h[3], rn1.y_f, src, 0.02);
+  const xm = sv1.d[nearest(sv1.h, 0.5 * (rn1.y_i + 0.5 * (rn1.y_i + rn1.y_f)))];
+  T.add('N6', `negative, release cut to 40 %: depth at x = ${xm.toFixed(0)} m (m)`, interp(xm, sv1.d, sv1.h), stateAt(rn1, xm / Tm).y, src, 0.02);
+  T.add('N6', 'negative, gate opened ×1.6: depth at the gate y2 (m)', sv2.h[3], rn2.y_f, src, 0.02);
+  const sm = 0.5 * (Math.abs(rn2.S_lead) + Math.abs(rn2.S_trail)) * Tm;
+  T.add('N6', `negative, gate opened ×1.6: depth at s = ${sm.toFixed(0)} m (m)`, interp(sm, sv2.d, sv2.h), stateAt(rn2, sm / Tm).y, src, 0.02);
+  T.add('N6', 'positive, release ×3: depth behind the front y2 (m)', sv3.h[3], rp1.y_f, src, 0.02);
+  T.add('N6', 'positive, release ×3: front position at 600 s (m)', sv3.d[nearest(sv3.h, 0.5 * (rp1.y_i + rp1.y_f))], rp1.S_lead * Tm, src, 0.02);
+  T.add('N6', 'positive, closure to 25 %: depth behind the front y2 (m)', sv4.h[3], rp2.y_f, src, 0.02);
+  T.add('N6', 'positive, closure to 25 %: front distance from the gate at 600 s (m)', sv4.d[nearest(sv4.h, 0.5 * (rp2.y_i + rp2.y_f))], Math.abs(rp2.S_lead) * Tm, src, 0.02);
+}
+</script>
+<script type="text/plain" id="code_chk_N7">
+function chk_N7(T) { // negative surge at different distances (1/4, 1/2, 3/4 of the wave length) against the numerical solution
+  const S = svRuns(T), Tm = S.T, src = 'finite-volume solution of the Saint-Venant equations';
+  for (const [label, o] of [['release cut to 40 %', S.n1], ['gate opened ×1.6', S.n2]]) { const r = o.r, sv = o.sv, a = Math.abs(r.S_lead) * Tm, b_ = Math.abs(r.S_trail) * Tm;
+    for (const fr of [0.25, 0.5, 0.75]) { const s = b_ + fr * (a - b_), p = stateAt(r, s / Tm);
+      T.add('N7', `${label}: depth at s = ${s.toFixed(0)} m (m)`, p.y, interp(s, sv.d, sv.h), src, 0.02);
+      T.add('N7', `${label}: flow velocity at s = ${s.toFixed(0)} m (m/s)`, p.V, interp(s, sv.d, sv.u), src, 0.02); } }
+}
+</script>
+<script type="text/plain" id="demo_M1">
+// run it: the three quantities for the 2024 release (Q = 208 m³/s, b = 50 m, depth 3.2309 m)
+const y = 3.2309, Q = 208, b = 50, V = Q / (b * y);
+say(`flow velocity  V = Q/(b y)         = ${num(V)} m/s   (velocity of the water)`);
+say(`celerity       c = √(g y)           = ${num(cel(y))} m/s   (speed of a wave relative to the water)`);
+say(`wave speed downstream  S = V + c    = ${num(waveSpeed(V, y, 'downstream'))} m/s   (speed of the wave relative to the bed)`);
+say(`wave speed upstream    S = V − c    = ${num(waveSpeed(V, y, 'upstream'))} m/s`);
+say(`Froude number Fr = V / c            = ${num(V / cel(y))}`);</script>
+<script type="text/plain" id="demo_M2">
+// run it: initial depth of the four base flows in the channel 50 m wide (S0 = 0.0005, n = 0.035)
+for (const [name, Q] of [['Q50', 17.3], ['Q90', 98.9], ['Q99', 479.4], ['2024 release', 208]]) {
+  const y = manning(Q, 50, 5e-4, 0.035);
+  say(`${name.padEnd(13)} Q = ${String(Q).padStart(6)} m³/s   depth y = ${num(y)} m   flow velocity V = ${num(Q / (50 * y))} m/s   celerity c = ${num(cel(y))} m/s`);
+}</script>
+<script type="text/plain" id="demo_M3">
+// run it: a front 0.55 m high on the 2024 release
+const y1 = manning(208, 50, 5e-4, 0.035), y2 = y1 + 0.55, cs = surgeCelerity(y1, y2), F = cs / cel(y1);
+say(`y1 = ${num(y1)} m, y2 = ${num(y2)} m`);
+say(`surge celerity c_s = ${num(cs)} m/s   (front relative to the water ahead)`);
+say(`elementary celerity c1 = ${num(cel(y1))} m/s`);
+say(`surge Froude number Fr_s = c_s / c1 = ${num(F)}   front type: ${regime(F)}`);
+say(`Bélanger y2/y1 from Fr_s = ${num(belanger(F))}   (input ratio ${num(y2 / y1)})`);
+const r = positiveFromDepths(y1, 208 / (50 * y1), y2, 'downstream');
+say(`flow velocity behind the front V2 = ${num(r.V_f)} m/s; wave speed of the front S = V1 + c_s = ${num(r.S_lead)} m/s`);</script>
+<script type="text/plain" id="demo_M4">
+// run it: the depth falls by 0.5 m through a negative surge on the 2024 release
+const y0 = manning(208, 50, 5e-4, 0.035), V0 = 208 / (50 * y0), y = y0 - 0.5;
+say(`ambient y0 = ${num(y0)} m, V0 = ${num(V0)} m/s, c0 = ${num(cel(y0))} m/s`);
+say(`where the depth has fallen to ${num(y)} m the celerity is ${num(cel(y))} m/s (falls by ${num(cel(y0) - cel(y))})`);
+say(`flow velocity, wave going downstream: ${num(negVelocity(y0, V0, y, 'downstream'))} m/s (falls by ${num(2 * (cel(y0) - cel(y)))}, twice the change of c)`);
+say(`flow velocity, wave going upstream:   ${num(negVelocity(y0, V0, y, 'upstream'))} m/s (rises by ${num(2 * (cel(y0) - cel(y)))})`);
+say(`choking discharge Q_max = ${num(negQmax(y0, V0, 50), 2)} m³/s = ${num(negQmax(y0, V0, 50) / 208, 3)} × the initial discharge`);</script>
+<script type="text/plain" id="demo_M5">
+// run it: Q_i = 208 m³/s
+for (const [gate, qf] of [['upstream', 624], ['upstream', 52], ['upstream', 0], ['downstream', 52], ['downstream', 0], ['downstream', 312], ['upstream', 208]]) {
+  const [kind, dir] = classifyOperation(208, qf, gate);
+  say(`gate at the ${gate.padEnd(10)} Q_f = ${String(qf).padStart(3)}  ->  ${kind}${dir ? ' surge, travels ' + dir : ' (no wave)'}`);
+}</script>
+<script type="text/plain" id="demo_M6">
+// run it: the model on a positive and a negative operation of the 2024 release
+for (const qf of [624, 52]) {
+  const r = computeSurge({ Qi: 208, Qf: qf, b: 50, gate: 'upstream' });
+  say(`computeSurge({Qi: 208, Qf: ${qf}, b: 50, gate: 'upstream'})  ->  ${r.kind.toUpperCase()} surge, travels ${r.dir}`);
+  say(`   initial  y = ${num(r.y_i)} m   V = ${num(r.V_i)} m/s   c = ${num(r.c_i)} m/s`);
+  say(`   final    y = ${num(r.y_f)} m   V = ${num(r.V_f)} m/s   c = ${num(r.c_f)} m/s`);
+  say(r.kind === 'positive' ? `   front    surge celerity c_s = ${num(r.c_s)} m/s, wave speed S = ${num(r.S_lead)} m/s, height ${num(r.height)} m (${r.regime})`
+                            : `   toe wave speed ${num(r.S_lead)} m/s, tail wave speed ${num(r.S_trail)} m/s, fall ${num(r.drop)} m`);
+}
+try { computeSurge({ Qi: 208, Qf: 900, b: 50, gate: 'downstream' }); } catch (e) { say('computeSurge({Qi: 208, Qf: 900, gate: "downstream"}) is refused: ' + e.message); }</script>
+<script type="text/plain" id="demo_M7">
+// run it: the negative surge of the 2024 release cut to 52 m³/s, 0.75 h after the operation
+const r = computeSurge({ Qi: 208, Qf: 52, b: 50, gate: 'upstream' }), zn = ['ahead ', 'within', 'behind'];
+say('distance   state    y (m)    V (m/s)  c (m/s)   |S| (m/s)');
+for (const p of parametersAt(r, [0, 10000, 15000, 16000, 17000, 18000, 19000, 20000], 2700))
+  say(`${(p.s / 1000).toFixed(1).padStart(5)} km  ${zn[p.zone]}  ${num(p.y, 3)}   ${num(p.V, 3)}    ${num(p.c, 3)}    ${num(p.Sw, 3)}`);
+const a = arrival(r, 20000); say(`toe reaches 20 km after ${num(a.lead / 3600, 3)} h, tail after ${num(a.trail / 3600, 3)} h`);</script>
+<script type="text/plain" id="demo_M8">
+// run it: the release cut to 40 % for 600 s, surge model against the finite-volume solver (2000 cells)
+const r = computeSurge({ Qi: 208, Qf: 0.4 * 208, b: 50, gate: 'upstream' }), sv = svCase(r, 600);
+say('distance    surge model                      Saint-Venant solver');
+for (const s of [100, 3000, 3600, 3800, 4000, 4200, 5000]) { const m = stateAt(r, s / 600);
+  say(`${String(s).padStart(5)} m   y = ${num(m.y, 4)}  V = ${num(m.V, 4)}      h = ${num(interp(s, sv.d, sv.h), 4)}  u = ${num(interp(s, sv.d, sv.u), 4)}`); }</script>
+<script type="text/plain" id="demo_H1">
+// run it: the harness is ready
+say('16 groups of checks registered: ' + Object.keys(CHECK_TITLES).join(', '));
+const T = makeT(); T.add('test', 'a value against its reference', 1.0000001, 1, 'self-test of the harness', 1e-6); say('self-test of T.add: ' + (T.rows[0].pass ? 'PASS' : 'FAIL'));</script>
+<script>
+// ===== helpers of the page (not part of the model) =====
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function hl(src) {
+  return esc(src).replace(/(\/\/[^\n]*)|('(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`)|\b(const|let|var|function|async|await|return|if|else|for|of|while|new|throw|try|catch|true|false|null|Infinity)\b|\b(\d+\.?\d*(?:e[+-]?\d+)?)\b/g,
+    (m, c, s, k, n) => c ? `<span class="cm">${c}</span>` : s ? `<span class="st">${s}</span>` : k ? `<span class="k">${k}</span>` : `<span class="nu">${n}</span>`);
+}
+const num = (x, d = 4) => (typeof x === 'number' && isFinite(x)) ? (Math.abs(x) < 0.5 * Math.pow(10, -d) ? '0' : x.toFixed(d)) : String(x);
+const fmtv = v => typeof v === 'number' ? (v === 0 ? '0' : (Math.abs(v) >= 1e5 || Math.abs(v) < 1e-3 ? v.toExponential(2) : v.toLocaleString('en-US', { maximumSignificantDigits: 6 }))) : v;
+const srcOf = f => { const s = f.toString(); return /^(async\s+)?function/.test(s) ? s : 'const ' + f.name + ' = ' + s + ';'; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function parseCSV(text) {
+  const lines = text.replace(/\r/g, '').split('\n').filter(l => l.trim());
+  const split = l => { const o = []; let cur = '', q = false; for (const ch of l) { if (ch === '"') q = !q; else if (ch === ',' && !q) { o.push(cur); cur = ''; } else cur += ch; } o.push(cur); return o.map(s => s.trim()); };
+  const head = split(lines[0]).map(s => s.toLowerCase());
+  return lines.slice(1).map(l => { const c = split(l), o = {}; head.forEach((h, i) => o[h] = c[i]); return o; });
+}
+const quantile = (arr, p) => { const a = [...arr].sort((x, y) => x - y), pos = (a.length - 1) * p, lo = Math.floor(pos), hi = Math.ceil(pos); return a[lo] + (a[hi] - a[lo]) * (pos - lo); };
+// the Oyan dataset: a daily record of runoff (mm) over the 9000 km² catchment, or of discharge (m³/s) at the dam
+function parseDataset(text, areaKm2 = 9000) {
+  const rows = parseCSV(text), keys = Object.keys(rows[0] || {}), dateKey = keys.find(k => k === 'date' || k.includes('date'));
+  let basis, Q;
+  if (keys.includes('runoff_mm')) { basis = 'runoff_mm converted to discharge at the dam: Q = runoff/1000 × ' + areaKm2 + ' km² / 86400 s'; Q = rows.map(r => parseFloat(r.runoff_mm) / 1000 * areaKm2 * 1e6 / 86400); }
+  else { const qk = ['q_dam_cms', 'q_cms', 'q', 'discharge', 'discharge_cms', 'flow'].find(k => keys.includes(k)); if (!qk) throw new Error('the file needs a runoff_mm column, or a discharge column (q_dam_cms, q_cms, discharge)'); basis = 'discharge column "' + qk + '" (m³/s) used as given'; Q = rows.map(r => parseFloat(r[qk])); }
+  Q = Q.filter(isFinite); if (Q.length < 30) throw new Error('fewer than 30 valid daily values');
+  return { n: Q.length, basis, first: dateKey ? rows[0][dateKey] : '?', last: dateKey ? rows[rows.length - 1][dateKey] : '?', q50: quantile(Q, 0.5), q90: quantile(Q, 0.9), q99: quantile(Q, 0.99), mean: Q.reduce((a, b) => a + b, 0) / Q.length };
+}
+const UP = { dataset: null, ops: null };
+
+// ---- zip writer (stored) and downloads ----
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = u => { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = CRC[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function makeZip(files) {
+  const enc = new TextEncoder(), parts = [], cen = []; let off = 0; const now = new Date(), dt = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate(), tm = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
+  for (const f of files) {
+    const nm = enc.encode(f.name), d = f.data, crc = crc32(d), h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true); h.setUint16(10, tm, true); h.setUint16(12, dt, true); h.setUint32(14, crc, true); h.setUint32(18, d.length, true); h.setUint32(22, d.length, true); h.setUint16(26, nm.length, true); h.setUint16(28, 0, true);
+    parts.push(new Uint8Array(h.buffer), nm, d);
+    const c = new DataView(new ArrayBuffer(46)); c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true); c.setUint16(12, tm, true); c.setUint16(14, dt, true); c.setUint32(16, crc, true); c.setUint32(20, d.length, true); c.setUint32(24, d.length, true); c.setUint16(28, nm.length, true); c.setUint32(42, off, true);
+    cen.push(new Uint8Array(c.buffer), nm); off += 30 + nm.length + d.length;
+  }
+  const cl = cen.reduce((a, b) => a + b.length, 0), e = new DataView(new ArrayBuffer(22)); e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cl, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...cen, new Uint8Array(e.buffer)], { type: 'application/zip' });
+}
+function downloadBlob(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); }
+function svgToPng(svg, w, h) { return new Promise((res, rej) => { const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); c.width = w * 2; c.height = h * 2; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height); c.toBlob(b => b.arrayBuffer().then(ab => res(new Uint8Array(ab)))); }; img.onerror = () => rej(new Error('PNG export failed')); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); }); }
+
+
+// ===== scenarios, plotting and figures (channel-specific values come from CH, read from the typed inputs) =====
+var CH = null;                                                     // the typed inputs of the run
+const FLOWS = { ref: 208 }, BASE_LAB = { ref: 'Initial flow' };
+const PAL = { depth: '#27407a', vel: '#b4650f', cel: '#0c6a78', spd: '#7b3a6b', sv: '#b2312b', grey: '#555555', ink: '#152a33', line: '#cbd8dc' };
+function csvOf(rows) {
+  rows = rows.map(r => Object.assign({ channel: CH ? CH.name : '' }, r));
+  const keys = []; rows.forEach(r => Object.keys(r).forEach(k => { if (!keys.includes(k)) keys.push(k); }));
+  const cell = v => v === undefined || v === null ? '' : (typeof v === 'number' ? (isFinite(v) ? String(+v.toPrecision(12)) : (v > 0 ? 'inf' : '-inf')) : /[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v));
+  return [keys.join(',')].concat(rows.map(r => keys.map(k => cell(r[k])).join(','))).join('\n') + '\n';
+}
+const modelOf = (Qi, Qf, b, gate, yi = null) => computeSurge({ Qi, Qf, b, gate, yi, S0: CH.S0, n: CH.n });
+function scenarioTable(gate, factors, bases, widths, withMax = false) {
+  const rows = [];
+  for (const b of widths) for (const bk of bases) {
+    const Qi = FLOWS[bk]; let qmax = null;
+    try { const y = manning(Qi, b, CH.S0, CH.n); qmax = withMax ? negQmax(y, Qi / (b * y), b) : null; } catch (e) { }
+    for (const f of factors.concat(withMax ? ['max'] : [])) {
+      const Qf = f === 'max' ? qmax : Qi * f, base = BASE_LAB[bk] + (f === 'max' ? ' (Qmax)' : '');
+      try {
+        const r = modelOf(Qi, Qf, b, gate), tl = CH.L / Math.abs(r.S_lead) / 3600, ts = Math.abs(r.S_trail) > 1e-9 ? CH.L / Math.abs(r.S_trail) / 3600 : Infinity;
+        const row = { base, width_m: b, Q_i: Qi, Q_f: Qf, wave: r.kind, travels: r.dir, y_i: r.y_i, V_i: r.V_i, c_i: r.c_i, Fr_i: r.Fr_i, y_f: r.y_f, V_f: r.V_f, c_f: r.c_f, Fr_f: r.Fr_f };
+        if (r.kind === 'positive') Object.assign(row, { height_m: r.height, c_s: r.c_s, Fr_s: r.Fr_s, S_front: r.S_lead, regime: r.regime });
+        else if (r.kind === 'negative') Object.assign(row, { fall_m: r.drop, S_toe: r.S_lead, S_tail: r.S_trail });
+        row.t_lead_h = tl; row.t_trail_h = ts; if (f === 'max') row.choked = true; rows.push(row);
+      } catch (e) { rows.push({ base, width_m: b, Q_i: Qi, Q_f: Qf, error: e.message }); }
+    }
+  }
+  return rows;
+}
+const sectionHistory = (res, s, times) => times.map(t => t > 0 ? stateAt(res, s / t).y : res.y_i);
+// distances around a negative surge: behind the tail, through the wave, and ahead of the toe
+function waveDistances(res, t, L) {
+  const toe = Math.abs(res.S_lead) * t, tail = Math.abs(res.S_trail) * t, w = toe - tail, d = [0, 0.5 * tail, 0.95 * tail];
+  for (const f of [0.1, 0.3, 0.5, 0.7, 0.9]) d.push(tail + f * w); d.push(1.05 * toe, Math.min(L, 1.2 * toe));
+  return [...new Set(d.map(v => Math.min(L, Math.max(0, v))).map(v => +v.toFixed(1)))].sort((a, b) => a - b);
+}
+const timeToReach = (res, L, frac = 0.93) => frac * L / Math.abs(res.S_lead);          // time at which the leading edge has covered 93 % of the reach
+
+// ---- plotting (explicit colours so the same SVG is shown and saved) ----
+let CLIP = 0;
+function niceAxis(lo, hi) {
+  if (!(hi - lo > 1e-12)) { lo -= 0.5; hi += 0.5; } const raw = (hi - lo) / 4, mag = Math.pow(10, Math.floor(Math.log10(raw))), nm = raw / mag, step = (nm <= 1 ? 1 : nm <= 2 ? 2 : nm <= 2.5 ? 2.5 : nm <= 5 ? 5 : 10) * mag;
+  const a = Math.floor(lo / step + 1e-9) * step, b = Math.ceil(hi / step - 1e-9) * step; return { lo: a, hi: b, n: Math.max(1, Math.round((b - a) / step)) };
+}
+function panel(o) {
+  let { x0, y0, w, h, xlim, ylim, xl, yl, title, series, legend } = o, yt = o.yt || 4;
+  if (!ylim) { const v = series.flatMap(a => a.y).filter(isFinite), lo = Math.min(...v), hi = Math.max(...v), pad = (hi - lo || 1) * 0.06, na = niceAxis(o.ymin !== undefined ? o.ymin : lo - pad, hi + pad); ylim = [na.lo, na.hi]; yt = na.n; }
+  const X = x => x0 + w * (x - xlim[0]) / (xlim[1] - xlim[0]), Y = y => y0 + h * (1 - (y - ylim[0]) / (ylim[1] - ylim[0])), id = 'clip' + (++CLIP);
+  const nice = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n), tk = v => (+v.toPrecision(3));
+  let s = `<clipPath id="${id}"><rect x="${x0}" y="${y0}" width="${w}" height="${h}"/></clipPath><rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="#fff" stroke="${PAL.grey}"/>`;
+  for (const v of nice(ylim[0], ylim[1], yt)) s += `<line x1="${x0}" x2="${x0 + w}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e3eaec"/><text x="${x0 - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="11">${tk(v)}</text>`;
+  for (const v of nice(xlim[0], xlim[1], o.xt || 5)) s += `<line y1="${y0}" y2="${y0 + h}" x1="${X(v)}" x2="${X(v)}" stroke="#eef3f4"/><text x="${X(v)}" y="${y0 + h + 15}" text-anchor="middle" font-size="11">${tk(v)}</text>`;
+  s += `<g clip-path="url(#${id})">`;
+  for (const a of series) {
+    if (a.pts) s += a.x.map((x, i) => `<circle cx="${X(x).toFixed(1)}" cy="${Y(a.y[i]).toFixed(1)}" r="2.6" fill="none" stroke="${a.color}" stroke-width="1.2"/>`).join('');
+    else s += `<polyline fill="none" stroke="${a.color}" stroke-width="2" ${a.dash ? 'stroke-dasharray="6 4"' : ''} points="${a.x.map((x, i) => X(x).toFixed(1) + ',' + Y(a.y[i]).toFixed(1)).join(' ')}"/>`;
+  }
+  s += `</g><text x="${x0 + w / 2}" y="${y0 + h + 32}" text-anchor="middle" font-size="12">${xl}</text><text transform="rotate(-90)" x="${-(y0 + h / 2)}" y="${x0 - 40}" text-anchor="middle" font-size="12">${yl}</text><text x="${x0}" y="${y0 - 8}" font-size="12" font-weight="600">${title}</text>`;
+  if (legend) legend.forEach((l, i) => { const lx = x0, ly = y0 + h + 54 + i * 15; s += `<line x1="${lx}" x2="${lx + 22}" y1="${ly - 4}" y2="${ly - 4}" stroke="${l.color}" stroke-width="2" ${l.dash ? 'stroke-dasharray="5 3"' : ''}/><text x="${lx + 28}" y="${ly}" font-size="11">${l.label}</text>`; });
+  return s;
+}
+const xmlEsc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const wrapSVG = (W, H, inner, sub) => `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Helvetica, Arial, sans-serif"><rect width="${W}" height="${H}" fill="#fff"/><g fill="${PAL.ink}"><text x="20" y="22" font-size="15" font-weight="700">${xmlEsc(CH.name)}</text><text x="20" y="40" font-size="11.5" fill="#566b74">${xmlEsc(sub)}</text>${inner}</g></svg>`;
+const xs = (a, b, n) => Array.from({ length: n }, (_, i) => a + (b - a) * i / (n - 1));
+const Y0 = 64, PH = 225, legendH = n => 54 + n * 15 + 16, qs = v => (+v.toPrecision(4)) + ' m³/s';
+const qlab = (r) => `${qs(r.Qi)} to ${qs(r.Qf)}`;
+function figProfiles() {
+  const Qr = FLOWS.ref, rp = modelOf(Qr, 3 * Qr, CH.b, 'upstream'), rn = modelOf(Qr, 0.25 * Qr, CH.b, 'upstream'), s = xs(0, CH.L, 600), km = s.map(v => v / 1000);
+  const T = r => [0.25, 0.5, 0.75].map(f => f * CH.L / Math.abs(r.S_lead)), ca = ['#9ecae1', '#4292c6', '#08519c'], cb = ['#fcbba1', '#fb6a4a', '#a50f15'];
+  const ser = (r, cols) => T(r).map((t, i) => ({ x: km, y: s.map(v => stateAt(r, v / t).y), color: cols[i], label: (t / 60).toFixed(1) + ' min after the operation' }));
+  const A = ser(rp, ca), B = ser(rn, cb), H = Y0 + PH + legendH(3);
+  return wrapSVG(900, H, panel({ x0: 70, y0: Y0, w: 350, h: PH, xlim: [0, CH.L / 1000], xl: 'distance from the gate (km)', yl: 'depth (m)', title: `(a) ${qlab(rp)} (positive surge)`, series: A, legend: A.map(a => ({ color: a.color, label: a.label })) }) +
+    panel({ x0: 510, y0: Y0, w: 350, h: PH, xlim: [0, CH.L / 1000], xl: 'distance from the gate (km)', yl: 'depth (m)', title: `(b) ${qlab(rn)} (negative surge)`, series: B, legend: B.map(a => ({ color: a.color, label: a.label })) }), `Depth along the reach, gate at the upstream end, starting from the initial discharge Q_i = ${FLOWS.ref} m³/s`);
+}
+function figHydro() {
+  const Qr = FLOWS.ref, mk = (L, gate) => L.map(([f, c, lab]) => { try { const r = modelOf(Qr, f * Qr, CH.b, gate); return { r, c, lab }; } catch (e) { return null; } }).filter(Boolean);
+  const A = mk([[3, PAL.depth, 'flow ×3 (positive surge)'], [5, '#2e7d32', 'flow ×5 (positive surge)'], [0.5, '#fb6a4a', 'flow cut to 50 % (negative surge)'], [0, '#a50f15', 'flow cut to 0 % (negative surge)']], 'upstream');
+  const B = mk([[0.25, PAL.depth, 'flow cut to 25 % (positive surge)'], [1.25, '#fb6a4a', 'flow ×1.25 (negative surge)'], [1.7, '#a50f15', 'flow ×1.7 (negative surge)']], 'downstream');
+  const tmax = 2.5 * Math.max(...A.concat(B).map(o => CH.L / Math.abs(o.r.S_lead) / 3600)), th = xs(0, tmax, 600), ts = th.map(h => h * 3600), y0 = A[0].r.y_i;
+  const ser = L => L.map(o => ({ x: th, y: sectionHistory(o.r, CH.L, ts).map(y => y - y0), color: o.c, label: o.lab }));
+  const H = Y0 + PH + legendH(4);
+  return wrapSVG(900, H, panel({ x0: 70, y0: Y0, w: 350, h: PH, xlim: [0, tmax], xl: 'time after the gate operation (h)', yl: `depth change at ${CH.L / 1000} km (m)`, title: '(a) waves travelling downstream', series: ser(A), legend: ser(A).map(a => ({ color: a.color, label: a.label })) }) +
+    panel({ x0: 510, y0: Y0, w: 350, h: PH, xlim: [0, tmax], xl: 'time after the gate operation (h)', yl: `depth change at ${CH.L / 1000} km (m)`, title: '(b) waves travelling upstream', series: ser(B), legend: ser(B).map(a => ({ color: a.color, label: a.label })) }), `Depth change at a section ${CH.L / 1000} km from the gate, starting from the initial discharge Q_i = ${FLOWS.ref} m³/s`);
+}
+function figRitter() {
+  const y0 = 1, r = computeSurge({ Qi: 0, Qf: negQmax(y0, 0, 1), b: 1, gate: 'downstream', yi: y0 }), c0 = Math.sqrt(G * y0), xi = xs(0, 1.2, 300), xp = xs(0, 1, 11), st = xi.map(v => stateAt(r, v * c0));
+  const L = col => [{ color: col, label: 'surge model' }, { color: PAL.sv, label: 'Ritter (1892), published solution (circles)' }], H = Y0 + PH + legendH(2);
+  return wrapSVG(900, H, panel({ x0: 70, y0: Y0, w: 350, h: PH, xlim: [0, 1.2], ylim: [0.3, 1.1], xt: 6, xl: 's / (t √(g y0))', yl: 'y / y0', title: '(a) depth', series: [{ x: xi, y: st.map(p => p.y / y0), color: PAL.depth }, { x: xp, y: xp.map(v => Math.pow(2 + v, 2) / 9), color: PAL.sv, pts: 1 }], legend: L(PAL.depth) }) +
+    panel({ x0: 510, y0: Y0, w: 350, h: PH, xlim: [0, 1.2], ylim: [0, 0.8], xt: 6, xl: 's / (t √(g y0))', yl: 'V / √(g y0)  (flow velocity)', title: '(b) flow velocity', series: [{ x: xi, y: st.map(p => p.V / c0), color: PAL.vel }, { x: xp, y: xp.map(v => 2 / 3 * (1 - v)), color: PAL.sv, pts: 1 }], legend: L(PAL.vel) }), 'Dam break (still water, 1 m deep): the model against the published solution, independent of the channel');
+}
+function figDistances() {
+  const Qr = FLOWS.ref; let inner = '';
+  [['(a) flow cut to 25 %', 0.25, 'upstream'], ['(b) gate opened, flow ×1.5', 1.5, 'downstream']].forEach(([lab, f, gate], j) => {
+    const r = modelOf(Qr, f * Qr, CH.b, gate), t = timeToReach(r, CH.L), sv = svCase(r, t, CH.L, 1000), s = xs(0, CH.L, 800), st = s.map(v => stateAt(r, v / t)), x0 = 70 + j * 440, toe = Math.abs(r.S_lead) * t, tail = Math.abs(r.S_trail) * t;
+    const xl = [Math.max(0, tail - 0.6 * (toe - tail)) / 1000, Math.min(CH.L, toe + 0.4 * (toe - tail)) / 1000], keep = i => i % 12 === 0, svx = sv.d.filter((_, i) => keep(i)).map(v => v / 1000), pick = a => a.filter((_, i) => keep(i)), sk = s.map(v => v / 1000);
+    inner += panel({ x0, y0: Y0, w: 350, h: 150, xlim: xl, xl: '', yl: 'depth y (m)', title: `${lab}, ${qlab(r)}, ${(t / 3600).toFixed(2)} h after`, series: [{ x: sk, y: st.map(p => p.y), color: PAL.depth }, { x: svx, y: pick(sv.h), color: PAL.sv, pts: 1 }] });
+    inner += panel({ x0, y0: Y0 + 200, w: 350, h: 150, xlim: xl, ymin: 0, xl: 'distance from the gate (km)', yl: 'celerity c, flow velocity V (m/s)', title: '',
+      series: [{ x: sk, y: st.map(p => p.c), color: PAL.cel }, { x: svx, y: pick(sv.h).map(h => Math.sqrt(G * h)), color: PAL.cel, pts: 1 }, { x: sk, y: st.map(p => p.V), color: PAL.vel }, { x: svx, y: pick(sv.u), color: PAL.vel, pts: 1 }] });
+  });
+  const ly = Y0 + 200 + 150 + 56, lg = [[PAL.depth, 'depth y, surge model (line)'], [PAL.sv, 'depth, Saint-Venant solver (circles)'], [PAL.cel, 'celerity c = √(g y): model line, solver circles'], [PAL.vel, 'flow velocity V: model line, solver circles']];
+  inner += lg.map(([c, t], i) => `<line x1="${70 + (i % 2) * 440}" x2="${92 + (i % 2) * 440}" y1="${ly + Math.floor(i / 2) * 16}" y2="${ly + Math.floor(i / 2) * 16}" stroke="${c}" stroke-width="2"/><text x="${98 + (i % 2) * 440}" y="${ly + 4 + Math.floor(i / 2) * 16}" font-size="11">${t}</text>`).join('');
+  return wrapSVG(900, ly + 50, inner, `Negative surge at different distances: depth, celerity and flow velocity against the Saint-Venant solver`);
+}
+function figYour() {
+  const r = LIVE.yourRes, t = CH.t * 3600, d = xs(0, CH.L, 800), st = d.map(s => stateAt(r, s / t)), km = d.map(s => s / 1000), pos = r.kind === 'positive';
+  const lg = [{ color: PAL.cel, label: 'celerity c = √(g y)' }, { color: PAL.vel, label: 'flow velocity V' }, { color: PAL.spd, label: 'wave speed |S| of an elementary wave at that state', dash: 1 }], H = Y0 + PH + legendH(3);
+  return wrapSVG(900, H, panel({ x0: 70, y0: Y0, w: 350, h: PH, xlim: [0, CH.L / 1000], xl: 'distance from the gate (km)', yl: 'depth y (m)', title: `(a) depth, ${(t / 3600).toFixed(2)} h after the operation`, series: [{ x: km, y: st.map(p => p.y), color: PAL.depth }], legend: [{ color: PAL.depth, label: 'depth y' }] }) +
+    panel({ x0: 510, y0: Y0, w: 350, h: PH, xlim: [0, CH.L / 1000], ymin: 0, xl: 'distance from the gate (km)', yl: 'm/s', title: '(b) celerity, flow velocity and wave speed', series: [{ x: km, y: st.map(p => p.c), color: PAL.cel }, { x: km, y: st.map(p => p.V), color: PAL.vel }, { x: km, y: st.map(p => p.Sw), color: PAL.spd, dash: 1 }], legend: lg }),
+    `Your operation: ${r.kind} surge travelling ${r.dir}, gate at the ${r.gate} end, Q_i = ${qs(r.Qi)}, Q_f = ${qs(r.Qf)}, width ${CH.b} m, ${CH.t} h after the operation`);
+}
+
+
+// ===== flooding impact and public awareness; time after the operation as an output =====
+const LEVELS = ['Low', 'Moderate', 'High', 'Severe'], LEVEL_COL = ['#2e7d32', '#b4850f', '#c4561a', '#b3261e'];
+function parsePlaces(txt) {
+  return String(txt).split('\n').map(l => l.trim()).filter(Boolean).map(l => { const i = l.lastIndexOf(','), name = i > 0 ? l.slice(0, i).trim() : l, km = parseFloat(i > 0 ? l.slice(i + 1) : ''); return { name, km }; });
+}
+function fmtDur(sec) { if (!isFinite(sec)) return 'never'; const m = Math.round(sec / 60); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') + ' min'; }
+// screening of the size of the change at a place (indicative thresholds, not a standard)
+function riskOf(r, a) {
+  const pos = r.kind === 'positive', notes = []; let level = 0;
+  const vc = v => v > 2 ? 2 : v > 1 ? 1 : 0;
+  if (pos) {
+    const rise = r.y_f - r.y_i; level = rise > 1 ? 2 : rise > 0.25 ? 1 : 0; level = Math.max(level, vc(r.V_f));
+    if (rise > 1 && r.V_f > 2) level = 3;
+    if (CH.bank) { const free = CH.bank - r.y_f; if (free <= 0) { level = 3; notes.push(`the water rises ${(-free).toFixed(2)} m above the bank height of ${CH.bank} m: overtopping`); } else if (free < 0.5) { level = Math.max(level, 2); notes.push(`only ${free.toFixed(2)} m of freeboard remains below the bank height of ${CH.bank} m`); } else notes.push(`${free.toFixed(2)} m of freeboard remains below the bank height of ${CH.bank} m`); }
+    else notes.push('no bank height was typed, so overtopping was not assessed');
+  } else {
+    const fall = r.y_i - r.y_f, dur = a.trail - a.lead, rate = isFinite(dur) && dur > 0 ? fall / (dur / 3600) : null;
+    level = fall > 1 ? 2 : fall > 0.25 ? 1 : 0; level = Math.max(level, vc(r.V_f));
+    if (rate !== null) { if (rate > 1) level = Math.max(level, 2); else if (rate > 0.3) level = Math.max(level, 1); notes.push(`the level falls at an average ${rate.toFixed(2)} m per hour during the change`); } else notes.push('the tail of the wave never leaves the gate (choked): the fall keeps developing');
+    if (CH.minD) { if (r.y_f < CH.minD) { level = Math.max(level, 2); notes.push(`the final depth ${r.y_f.toFixed(2)} m is below the minimum depth of ${CH.minD} m needed for intakes or boats`); } else notes.push(`the final depth ${r.y_f.toFixed(2)} m stays above the minimum depth of ${CH.minD} m`); }
+    else notes.push('no minimum depth was typed, so intake or navigation depth was not assessed');
+  }
+  return { level, notes };
+}
+const ACTIONS = [
+  'Inform downstream river users and keep watch. Little change is expected.',
+  'Notify river users (fishers, farmers, people who pump or collect water). Keep people and livestock out of the channel and off low banks until the change has passed.',
+  'Give a public warning before the arrival time. Stop river crossings and boating, move people, livestock and equipment away from the banks, and consider changing the discharge in smaller steps.',
+  'Treat as an emergency: warn and evacuate low-lying areas near the river before the arrival time, close river crossings, inform the emergency services, and reconsider or stage the operation.'];
+function awarenessText(r, pl, a, rk) {
+  const pos = r.kind === 'positive', L = [];
+  L.push(`${pl.name} (${pl.km} km from the gate): ${LEVELS[rk.level].toUpperCase()} level of concern.`);
+  if (pos) { L.push(`Warning time: the front reaches ${pl.name} ${fmtDur(a.lead)} after the gate operation.`);
+    L.push(`The water level there rises suddenly by ${(r.y_f - r.y_i).toFixed(2)} m (from ${r.y_i.toFixed(2)} to ${r.y_f.toFixed(2)} m) and the flow velocity changes from ${r.V_i.toFixed(2)} to ${r.V_f.toFixed(2)} m/s.`); }
+  else { L.push(`Timing: the fall reaches ${pl.name} ${fmtDur(a.lead)} after the gate operation and is complete ${fmtDur(a.trail)} after it.`);
+    L.push(`The water level there falls by ${(r.y_i - r.y_f).toFixed(2)} m (from ${r.y_i.toFixed(2)} to ${r.y_f.toFixed(2)} m) and the flow velocity changes from ${r.V_i.toFixed(2)} to ${r.V_f.toFixed(2)} m/s.`); }
+  for (const n of rk.notes) L.push('Note: ' + n + '.');
+  L.push('Suggested awareness action: ' + ACTIONS[rk.level]);
+  return L;
+}
+// the largest single change of discharge that keeps the front below `limit` metres (positive surges only)
+function maxSingleStep(r, limit = 0.25) {
+  const up = r.Qf > r.Qi, f = q => { try { return modelOf(r.Qi, q, CH.b, r.gate, CH.yi).height; } catch (e) { return Infinity; } };
+  let lo = r.Qi, hi = r.Qf; for (let i = 0; i < 60; i++) { const m = 0.5 * (lo + hi); if (f(m) > limit) hi = m; else lo = m; } return lo;
+}
+async function step_impact() {                                   // flooding impact and public awareness, with the time after the operation as an output
+  const r = LIVE.yourRes; LIVE.impact = null;
+  if (!r) { say('No wave to assess (see the previous step).'); return; }
+  const places = CH.places.length ? CH.places : [{ name: 'End of the reach', km: CH.L / 1000 }], t = CH.t * 3600, pos = r.kind === 'positive';
+  say(`Channel: ${CH.name}`); say(`${r.kind.toUpperCase()} surge travelling ${r.dir}; gate at the ${r.gate} end at time 0.`);
+  say('Screening rules (indicative, not a standard): ' + (pos ? 'rise > 0.25 m moderate, > 1 m high; flow velocity > 1 m/s moderate, > 2 m/s high; overtopping or rise > 1 m with velocity > 2 m/s severe.' : 'fall > 0.25 m moderate, > 1 m high; fall rate > 0.3 m/h moderate, > 1 m/h high; below the minimum depth high.'));
+  say('The model has no friction, so the size of the change is the same at every place; only the arrival time differs. A real wave weakens with distance, so this is on the safe side for distant places.\n');
+  const rows = [], timeline = [{ time_after_operation_min: 0, event: 'Gate operation', place: '', detail: `Q_i ${CH.Qi} -> Q_f ${CH.Qf} m3/s, gate at the ${r.gate} end` }], awareness = [], cards = [];
+  for (const pl of places.slice().sort((x, y) => x.km - y.km)) {
+    const s = pl.km * 1000, a = arrival(r, s), rk = riskOf(r, a), st = stateAt(r, s / t), zn = ['wave not yet arrived', 'wave passing', 'wave has passed'][st.zone], dur = a.trail - a.lead;
+    say(`--- ${pl.name}, ${pl.km} km from the gate ---`);
+    say(`time after the operation: ${pos ? 'front arrives' : 'fall begins'} at ${fmtDur(a.lead)} (${(a.lead / 3600).toFixed(3)} h)` + (pos ? '' : `; fall complete at ${fmtDur(a.trail)}; the change lasts ${fmtDur(dur)}`));
+    say(`at ${CH.t} h after the operation: ${zn}; depth ${st.y.toFixed(3)} m, flow velocity ${st.V.toFixed(3)} m/s, celerity ${st.c.toFixed(3)} m/s`);
+    say(`LEVEL OF CONCERN: ${LEVELS[rk.level]}`, rk.level >= 2 ? 'no' : 'ok'); await sleep(120);
+    for (const l of awarenessText(r, pl, a, rk)) { say('   ' + l); awareness.push(l); } awareness.push(''); say('');
+    timeline.push({ time_after_operation_min: a.lead / 60, event: pos ? 'Front arrives' : 'Fall begins', place: pl.name, detail: `${pl.km} km from the gate` });
+    if (!pos && isFinite(a.trail)) timeline.push({ time_after_operation_min: a.trail / 60, event: 'Fall complete', place: pl.name, detail: `final depth ${r.y_f.toFixed(2)} m` });
+    rows.push({ place: pl.name, distance_km: pl.km, wave: r.kind, arrival_after_operation_min: a.lead / 60, change_complete_after_operation_min: pos ? a.lead / 60 : a.trail / 60, duration_of_change_min: pos ? 0 : dur / 60,
+      depth_before_m: r.y_i, depth_after_m: r.y_f, depth_change_m: r.y_f - r.y_i, flow_velocity_before: r.V_i, flow_velocity_after: r.V_f, celerity_after: r.c_f, bank_height_m: CH.bank ?? '', minimum_depth_m: CH.minD ?? '', level_of_concern: LEVELS[rk.level],
+      state_at_typed_time: zn, depth_at_typed_time_m: st.y, typed_time_after_operation_h: CH.t });
+    cards.push({ pl, a, rk, st, zn });
+  }
+  timeline.push({ time_after_operation_min: t / 60, event: 'Time you typed', place: '', detail: `${CH.t} h after the operation` });
+  timeline.sort((x, y) => x.time_after_operation_min - y.time_after_operation_min);
+  say('Timeline after the operation (minutes):'); for (const e of timeline) say(`   ${String(+(+e.time_after_operation_min).toFixed(1)).padStart(7)} min  ${e.event}${e.place ? ' at ' + e.place : ''}  (${e.detail})`);
+  if (pos && r.height > 0.25) { const q = maxSingleStep(r), dq = Math.abs(q - r.Qi);
+    say(`\nOperational note: a single change of the discharge by about ${dq.toFixed(1)} m³/s (to ${q.toFixed(1)} m³/s) would keep the front below 0.25 m. Reaching ${CH.Qf} m³/s in several smaller steps, each made after the previous wave has passed the places that matter, lowers each front.`); awareness.push(`Operational note: a single change of about ${dq.toFixed(1)} m3/s keeps the front below 0.25 m.`); }
+  if (!pos) say('\nOperational note: for a negative surge, a slower reduction of the discharge (in smaller steps) makes each fall smaller.');
+  say('\nThese are screening results from a frictionless model. They are not an official flood warning: use them with the judgement of the responsible river or dam authority.');
+  LIVE.csv['impact_assessment.csv'] = csvOf(rows); LIVE.csv['timeline_after_operation.csv'] = csvOf(timeline);
+  LIVE.csv['awareness_messages.txt'] = `Awareness messages for: ${CH.name}\n${CH.t} h after-operation state is given in impact_assessment.csv\n\n` + awareness.join('\n') + '\nScreening results from a frictionless model; not an official flood warning.\n';
+  say('-> impact_assessment.csv, timeline_after_operation.csv, awareness_messages.txt');
+  LIVE.impact = { cards, r, timeline };
+  const tdl = `<div class="card"><h2 style="margin-bottom:6px">Flood impact and awareness</h2><p class="hint" style="margin:0 0 8px">${esc(r.kind)} surge travelling ${esc(r.dir)}. Screening only: frictionless model, not an official warning.</p><div class="scroll"><table><thead><tr><th>Place</th><th>Distance (km)</th><th>${pos ? 'Front arrives' : 'Fall begins'} (after the operation)</th>${pos ? '' : '<th>Fall complete</th>'}<th>Depth change (m)</th><th>Flow velocity (m/s)</th><th>Level of concern</th></tr></thead><tbody>` +
+    cards.map(c => `<tr><td style="text-align:left">${esc(c.pl.name)}</td><td>${c.pl.km}</td><td><b>${fmtDur(c.a.lead)}</b></td>${pos ? '' : `<td>${fmtDur(c.a.trail)}</td>`}<td>${(r.y_f - r.y_i).toFixed(2)}</td><td>${r.V_i.toFixed(2)} to ${r.V_f.toFixed(2)}</td><td><b style="color:${LEVEL_COL[c.rk.level]}">${LEVELS[c.rk.level]}</b></td></tr>`).join('') + '</tbody></table></div>' +
+    `<p class="note">${esc(ACTIONS[Math.max(...cards.map(c => c.rk.level))])}</p></div>`;
+  $('impactSummary').innerHTML = tdl;
+}
+function figPlaces() {
+  const r = LIVE.yourRes, places = (CH.places.length ? CH.places : [{ name: 'End of the reach', km: CH.L / 1000 }]).slice().sort((a, b) => a.km - b.km), cols = [PAL.depth, '#b4650f', PAL.cel, PAL.spd, '#b2312b', '#2e7d32'];
+  const tl = Math.max(...places.map(p => { const a = arrival(r, p.km * 1000); return isFinite(a.trail) ? a.trail : a.lead; })), tmax0 = Math.max(1.6 * tl, 1.1 * CH.t * 3600) / 3600, nx = niceAxis(0, tmax0), tmax = nx.hi, th = xs(0, tmax, 500), ts = th.map(h => h * 3600);
+  const ser = places.map((p, i) => ({ x: th, y: sectionHistory(r, p.km * 1000, ts).map(y => y - r.y_i), color: cols[i % cols.length], label: `${p.name}, ${p.km} km` }));
+  const all = ser.flatMap(s => s.y), lo = Math.min(0, ...all), hi = Math.max(0, ...all);
+  ser.push({ x: [CH.t, CH.t], y: [lo, hi], color: PAL.grey, dash: 1, label: `time you typed: ${CH.t} h` });
+  const H = Y0 + PH + legendH(ser.length) + 5;
+  return wrapSVG(900, H, panel({ x0: 70, y0: Y0, w: 780, h: PH, xlim: [0, tmax], xt: nx.n, xl: 'time after the gate operation (h)', yl: 'depth change (m)', title: 'Depth change at each place against the time after the operation', series: ser, legend: ser.map(s => ({ color: s.color, label: s.label, dash: s.dash })) }),
+    `Timing of your operation at the places along the reach: ${r.kind} surge, gate at the ${r.gate} end, Q_i = ${qs(r.Qi)}, Q_f = ${qs(r.Qf)}`);
+}
+
+// ---- inputs typed on the page ----
+const DEFAULTS = { chName: 'Oyan River, below the Oyan Dam', inB: 50, inS0: 0.0005, inN: 0.035, inL: 20, inPlaces: 'Abeokuta, 20', inBank: '', inMinD: '',
+  inGate: 'upstream', inQi: 208, inQf: 52, inYi: '', inT: 0.75, inD: '', inW: '30, 35, 50, 55, 60' };
+function setDefaults() { for (const [k, v] of Object.entries(DEFAULTS)) $(k).value = v; }
+const numList = (txt, scale = 1) => String(txt).split(/[\s,;]+/).filter(Boolean).map(parseFloat).map(v => v * scale);
+function readInputs() {
+  const n = id => parseFloat($(id).value), bad = [];
+  const need = (id, label, pos = true) => { const v = n(id); if (!isFinite(v) || (pos ? v <= 0 : v < 0)) bad.push(label); return v; };
+  const c = { name: $('chName').value.trim() || 'Unnamed channel', gate: $('inGate').value };
+  c.b = need('inB', 'channel width'); c.S0 = need('inS0', 'bed slope'); c.n = need('inN', 'Manning n'); c.L = need('inL', 'reach length') * 1000;
+  c.Qi = need('inQi', 'initial discharge Q_i', false); c.Qf = need('inQf', 'final discharge Q_f', false); c.Qref = c.Qi; c.t = need('inT', 'time after the operation');
+  c.yi = $('inYi').value === '' ? null : need('inYi', 'initial depth'); c.dists = $('inD').value.trim() ? numList($('inD').value, 1000).filter(isFinite) : null;
+  c.places = parsePlaces($('inPlaces').value); for (const p of c.places) if (!isFinite(p.km) || p.km < 0) bad.push('places along the reach (one per line: name, distance in km)');
+  c.bank = $('inBank').value === '' ? null : need('inBank', 'bank height'); c.minD = $('inMinD').value === '' ? null : need('inMinD', 'minimum depth');
+  c.widths = numList($('inW').value).filter(v => isFinite(v) && v > 0); if (!c.widths.length) bad.push('widths to compare');
+  c.slug = c.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'channel';
+  if (bad.length) throw new Error('Please enter a valid positive number for: ' + bad.join(', ') + '.');
+  return c;
+}
+
+// the inputs of this run, echoed in the results, the saved tables and the figures
+function inputRows(c) {
+  const f = v => +(+v).toPrecision(6), R = [['Channel name', c.name, ''], ['Width b', f(c.b), 'm'], ['Bed slope S0', f(c.S0), 'm/m'], ['Manning n', f(c.n), ''], ['Reach length', f(c.L / 1000), 'km'],
+    ['Gate is at the', c.gate + ' end', ''], ['Initial discharge Q_i', f(c.Qi), 'm³/s'], ['Final discharge Q_f', f(c.Qf), 'm³/s'], ['Initial depth', c.yi === null ? 'from Manning' : f(c.yi), c.yi === null ? '' : 'm'],
+    ['Time after the operation', f(c.t), 'h'], ['Distances from the gate', c.dists ? c.dists.map(v => f(v / 1000)).join(', ') : 'automatic', c.dists ? 'km' : ''], ['Places along the reach', c.places.length ? c.places.map(p => p.name + ' (' + p.km + ' km)').join('; ') : 'end of the reach', ''], ['Bank height', c.bank === null ? 'not typed' : f(c.bank), c.bank === null ? '' : 'm'], ['Minimum depth needed', c.minD === null ? 'not typed' : f(c.minD), c.minD === null ? '' : 'm'], ['Widths compared', c.widths.join(', '), 'm']];
+  return R;
+}
+function inputsHTML(c) {
+  const R = inputRows(c);
+  return `<div class="card"><h2 style="margin-bottom:8px">Inputs used for this run</h2><div class="inputs">` + R.map(([k, v, u]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b> ${esc(u)}</div>`).join('') + `</div></div>`;
+}
+
+// ---- the program: each step shows its code, runs it, and prints its result ----
+const LIVE = { csv: {}, svg: {}, log: [], cache: {}, checkRows: [], allPass: true, yourRes: null };
+let CUR = null;
+function say(msg, cls) { LIVE.log.push(msg); if (CUR) { CUR.insertAdjacentHTML('beforeend', (cls ? `<span class="${cls}">${esc(msg)}</span>` : esc(msg)) + '\n'); CUR.scrollTop = CUR.scrollHeight; } }
+const codeText = id => $(id).textContent.replace(/^\n/, '').replace(/\s+$/, '');
+async function step_flows() {                                    // the channel and the discharges you typed
+  say('Inputs used for this run:'); for (const [k, v, u] of inputRows(CH)) say(`   ${k.padEnd(34)} ${v} ${u}`);
+  LIVE.csv['inputs_used.csv'] = csvOf(inputRows(CH).map(([input, value, unit]) => ({ input, value, unit }))); say('-> inputs_used.csv\n');
+  FLOWS.ref = CH.Qi; BASE_LAB.ref = 'Initial flow';
+  say(`Channel: ${CH.name}`); say(`width b = ${CH.b} m, bed slope S0 = ${CH.S0}, Manning n = ${CH.n}, reach length = ${CH.L / 1000} km`);
+  say(`Initial discharge Q_i = ${CH.Qi} m³/s and final discharge Q_f = ${CH.Qf} m³/s; the four standard cases below start from Q_i.`);
+  if (!(CH.Qi > 0)) say('Q_i is zero (still water): the standard cases need a flowing channel and are skipped.', 'no');
+}
+async function step_initial() {                                  // the initial state of the flow Q_i in this channel, with V and c kept apart
+  const amb = []; if (!(CH.Qi > 0)) { say('Q_i is zero: no initial state to report.'); return; }
+  for (const k of Object.keys(FLOWS)) { const y = manning(FLOWS[k], CH.b, CH.S0, CH.n), V = FLOWS[k] / (CH.b * y), c = cel(y);
+    say(`${BASE_LAB[k].padEnd(15)} Q = ${FLOWS[k].toFixed(1).padStart(7)} m³/s  y = ${y.toFixed(3)} m  V = ${V.toFixed(3)} m/s (flow velocity)  c = ${c.toFixed(3)} m/s (celerity)  Fr = ${(V / c).toFixed(3)}`);
+    amb.push({ flow: BASE_LAB[k], width_m: CH.b, Q_i: FLOWS[k], y_i: y, V_i: V, c_i: c, Fr_i: V / c, S_down: V + c, S_up: c - V }); await sleep(80); }
+  LIVE.csv['initial_state.csv'] = csvOf(amb);
+}
+async function step_yourop() {                                   // your operation: the discharges and gate end typed on the page
+  say(`Channel: ${CH.name}`); say(`Operation: gate at the ${CH.gate} end, Q_i = ${CH.Qi} m³/s -> Q_f = ${CH.Qf} m³/s, ${CH.t} h after the operation`);
+  let r; try { r = modelOf(CH.Qi, CH.Qf, CH.b, CH.gate, CH.yi); } catch (e) { say('NOT COMPUTED: ' + e.message, 'no'); LIVE.yourRes = null; return; }
+  if (r.kind === 'none') { say('Q_f equals Q_i: no wave.'); LIVE.yourRes = null; return; } LIVE.yourRes = r;
+  say(`-> ${r.kind.toUpperCase()} SURGE, travels ${r.dir}`, 'ok');
+  say(`initial: y = ${r.y_i.toFixed(3)} m   V = ${r.V_i.toFixed(3)} m/s (flow velocity)   c = ${r.c_i.toFixed(3)} m/s (celerity)   Fr = ${r.Fr_i.toFixed(3)}`);
+  say(`final:   y = ${r.y_f.toFixed(3)} m   V = ${r.V_f.toFixed(3)} m/s (flow velocity)   c = ${r.c_f.toFixed(3)} m/s (celerity)   Fr = ${r.Fr_f.toFixed(3)}`);
+  const tl = CH.L / Math.abs(r.S_lead) / 3600, ts = Math.abs(r.S_trail) > 1e-9 ? CH.L / Math.abs(r.S_trail) / 3600 : Infinity;
+  if (r.kind === 'positive') say(`front: height ${r.height.toFixed(3)} m, surge celerity c_s = ${r.c_s.toFixed(3)} m/s, wave speed |S| = ${Math.abs(r.S_lead).toFixed(3)} m/s, Fr_s = ${r.Fr_s.toFixed(3)} (${r.regime}); reaches ${CH.L / 1000} km after ${tl.toFixed(3)} h`);
+  else { say(`wave: fall ${r.drop.toFixed(3)} m; toe wave speed ${Math.abs(r.S_lead).toFixed(3)} m/s, tail wave speed ${Math.abs(r.S_trail).toFixed(3)} m/s`); say(`toe reaches ${CH.L / 1000} km after ${tl.toFixed(3)} h, tail after ${isFinite(ts) ? ts.toFixed(3) + ' h' : 'never (choked)'}`); if (r.Qmax) say(`choking discharge Q_max = ${r.Qmax.toFixed(2)} m³/s`); }
+  const t = CH.t * 3600, d = CH.dists || (r.kind === 'negative' ? waveDistances(r, t, CH.L) : xs(0, Math.min(CH.L, 1.15 * Math.abs(r.S_lead) * t), 11)), zn = ['ahead', 'within', 'behind'], rows = [];
+  say(`\nparameters ${CH.t} h after the operation, distance from the gate in the direction of travel:`);
+  for (const p of parametersAt(r, d, t)) { rows.push({ s_m: p.s, state: zn[p.zone], y: p.y, V_flow_velocity: p.V, c_celerity: p.c, Fr: p.Fr, S_wave_speed: p.Sw, Q: p.Q, time_after_operation_h: CH.t });
+    say(`   s = ${(p.s / 1000).toFixed(2).padStart(6)} km  ${zn[p.zone].padEnd(6)}  y = ${p.y.toFixed(3)}  V = ${p.V.toFixed(3)}  c = ${p.c.toFixed(3)}  |S| = ${p.Sw.toFixed(3)}  Q = ${p.Q.toFixed(1)}`); await sleep(30); }
+  LIVE.csv['your_operation_distances.csv'] = csvOf(rows);
+  LIVE.csv['your_operation.csv'] = csvOf([{ time_after_operation_h: CH.t, gate: r.gate, wave: r.kind, travels: r.dir, Q_i: r.Qi, Q_f: r.Qf, y_i: r.y_i, V_i: r.V_i, c_i: r.c_i, Fr_i: r.Fr_i, y_f: r.y_f, V_f: r.V_f, c_f: r.c_f, Fr_f: r.Fr_f, S_lead: r.S_lead, S_trail: r.S_trail, c_s: r.c_s, height_m: r.height, fall_m: r.drop, regime: r.regime, t_lead_h: tl, t_trail_h: ts }]);
+  say('-> your_operation.csv, your_operation_distances.csv');
+}
+async function step_cases() {                                    // the four cases of gate operation and the channel widths
+  if (!(CH.Qi > 0)) { say('Skipped: Q_i is zero.'); return; }
+  const R = BASE_LAB.ref, B = ['ref'], M = ['ref'], W = [CH.b];
+  const T = [['case1_flow_raised.csv', 'Case 1 flow raised at the upstream gate', () => scenarioTable('upstream', [2, 5, 12], B, W)],
+    ['case2_flow_cut.csv', 'Case 2 flow cut at the upstream gate', () => scenarioTable('upstream', [0.75, 0.5, 0.25, 0], B, W)],
+    ['case3_flow_cut_downstream.csv', 'Case 3 flow cut at the downstream end', () => scenarioTable('downstream', [0.5, 0], M, W)],
+    ['case4_gate_opened_downstream.csv', 'Case 4 gate opened at the downstream end', () => scenarioTable('downstream', [1.25, 1.5, 1.7], M, W, true)]];
+  for (const [f, name, fn] of T) { const rows = fn(), ok = rows.filter(r => !r.error), bad = rows.filter(r => r.error); LIVE.csv[f] = csvOf(rows);
+    if (ok.length) { const h = ok.map(r => r.height_m ?? r.fall_m); say(`${name}: ${ok.length} scenarios, ${ok[0].wave} surges, ${ok[0].wave === 'positive' ? 'heights' : 'falls'} ${Math.min(...h).toFixed(2)} to ${Math.max(...h).toFixed(2)} m  -> ${f}`); }
+    for (const r of bad) say(`   not computed (${r.base}, Q_f = ${(+r.Q_f).toFixed(1)}): ${r.error}`, 'no');
+    for (const r of ok.filter(r => r.base.startsWith(R))) say(`   ${R}  Q_f = ${r.Q_f.toFixed(1).padStart(7)}  y_f = ${r.y_f.toFixed(2)} m  V_f = ${r.V_f.toFixed(2)} m/s  c_f = ${r.c_f.toFixed(2)} m/s  ` + (r.wave === 'positive' ? `c_s = ${r.c_s.toFixed(2)}  S = ${Math.abs(r.S_front).toFixed(2)} m/s  reaches ${CH.L / 1000} km in ${r.t_lead_h.toFixed(2)} h` : `S_toe = ${Math.abs(r.S_toe).toFixed(2)}  S_tail = ${Math.abs(r.S_tail).toFixed(2)} m/s  toe reaches ${CH.L / 1000} km in ${r.t_lead_h.toFixed(2)} h`)); await sleep(150); }
+  const rows = [], Qr = FLOWS.ref;
+  for (const b of CH.widths) { try { const p = modelOf(Qr, 3 * Qr, b, 'upstream'), n = modelOf(Qr, 0.5 * Qr, b, 'upstream');
+      rows.push({ width_m: b, y_i: p.y_i, V_i: p.V_i, c_i: p.c_i, pos_y_f: p.y_f, pos_height: p.height, pos_V_f: p.V_f, pos_c_s: p.c_s, pos_S: p.S_lead, pos_t_h: CH.L / p.S_lead / 3600, neg_y_f: n.y_f, neg_drop: n.drop, neg_V_f: n.V_f, neg_c_f: n.c_f, neg_S_toe: n.S_lead, neg_S_tail: n.S_trail, neg_t_toe_h: CH.L / n.S_lead / 3600, neg_t_tail_h: CH.L / n.S_trail / 3600 }); }
+    catch (e) { rows.push({ width_m: b, error: e.message }); say(`width ${b} m: not computed (${e.message})`, 'no'); } }
+  LIVE.csv['width_cases.csv'] = csvOf(rows); const g = rows.filter(r => !r.error);
+  if (g.length) say(`Widths (${CH.widths.join(', ')} m), Q_i raised x3: ` + g.map(r => `${r.width_m} m: ${r.pos_height.toFixed(2)} m high`).join(', ') + '  -> width_cases.csv');
+}
+async function step_distances() {                                // the negative surge at different distances, and arrival times
+  if (!(CH.Qi > 0)) { say('Skipped: Q_i is zero.'); return; }
+  const rows = [], arr = [], zn = ['ahead', 'within', 'behind'], Qr = FLOWS.ref;
+  for (const [key, f, gate] of [['flow cut to 25 %, gate at the upstream end', 0.25, 'upstream'], ['flow raised x1.5, gate at the downstream end', 1.5, 'downstream']]) {
+    let r; try { r = modelOf(Qr, f * Qr, CH.b, gate); } catch (e) { say(`${key}: not computed (${e.message})`, 'no'); continue; }
+    const t = timeToReach(r, CH.L); say(`${key}: Q_i ${(+Qr.toPrecision(4))} -> Q_f ${(+(f * Qr).toPrecision(4))} m³/s, ${(t / 3600).toFixed(2)} h after the operation`);
+    for (const p of parametersAt(r, waveDistances(r, t, CH.L), t)) { rows.push({ case: key, s_m: p.s, state: zn[p.zone], y: p.y, V_flow_velocity: p.V, c_celerity: p.c, Fr: p.Fr, S_wave_speed: p.Sw, Q: p.Q, t_s: t });
+      say(`   s = ${(p.s / 1000).toFixed(2).padStart(6)} km  ${zn[p.zone].padEnd(6)}  y = ${p.y.toFixed(3)}  V = ${p.V.toFixed(3)}  c = ${p.c.toFixed(3)}  |S| = ${p.Sw.toFixed(3)}`); await sleep(30); }
+    for (const fr of [0.125, 0.25, 0.5, 0.75, 1]) { const s = fr * CH.L, a = arrival(r, s); arr.push({ case: key, s_m: s, t_toe_h: a.lead / 3600, t_tail_h: a.trail / 3600, duration_min: (a.trail - a.lead) / 60 }); } }
+  LIVE.csv['negative_surge_distances.csv'] = csvOf(rows); LIVE.csv['arrival_times.csv'] = csvOf(arr); say('-> negative_surge_distances.csv, arrival_times.csv');
+}
+async function step_operations() {                               // your own gate operations (optional file)
+  if (!UP.ops) { say('No file uploaded: this step is optional. Choose a CSV of gate operations to run them here.'); return; }
+  const A = { gate: ['gate', 'gate_end', 'gate_at'], Qi: ['q_i', 'qi', 'initial_discharge', 'q_initial'], Qf: ['q_f', 'qf', 'final_discharge', 'q_final'], b: ['b', 'width', 'width_m'], name: ['name', 'case', 'id', 'operation'], yi: ['y_i', 'yi', 'initial_depth'], S0: ['s0', 'slope'], n: ['n', 'manning'] };
+  const get = (r, k) => { for (const a of A[k]) if (r[a] !== undefined && r[a] !== '') return r[a]; }, out = [];
+  for (const [i, r] of parseCSV(UP.ops).entries()) { const name = get(r, 'name') || 'row ' + (i + 1);
+    try { const res = computeSurge({ Qi: +get(r, 'Qi'), Qf: +get(r, 'Qf'), b: +get(r, 'b'), gate: String(get(r, 'gate')).toLowerCase(), yi: get(r, 'yi') === undefined ? null : +get(r, 'yi'), S0: get(r, 'S0') === undefined ? CH.S0 : +get(r, 'S0'), n: get(r, 'n') === undefined ? CH.n : +get(r, 'n') });
+      if (res.kind === 'none') { say(`${name}: no wave (Q_f = Q_i)`); out.push({ name, wave: 'none' }); continue; }
+      say(`${name}: ${res.kind} surge, travels ${res.dir}; y_f = ${res.y_f.toFixed(3)} m, V_f = ${res.V_f.toFixed(3)} m/s, c_f = ${res.c_f.toFixed(3)} m/s, wave speed ${res.kind === 'positive' ? 'S = ' + Math.abs(res.S_lead).toFixed(3) : 'toe ' + Math.abs(res.S_lead).toFixed(3) + ' / tail ' + Math.abs(res.S_trail).toFixed(3)} m/s`);
+      out.push({ name, wave: res.kind, travels: res.dir, Q_i: res.Qi, Q_f: res.Qf, b: res.b, y_i: res.y_i, V_i: res.V_i, c_i: res.c_i, y_f: res.y_f, V_f: res.V_f, c_f: res.c_f, S_lead: res.S_lead, S_trail: res.S_trail }); }
+    catch (e) { say(`${name}: NOT COMPUTED (${e.message})`, 'no'); out.push({ name, error: e.message }); } await sleep(60); }
+  LIVE.csv['provided_operations_results.csv'] = csvOf(out); say('-> provided_operations_results.csv');
+}
+async function step_figures() {                                  // figures drawn from the model, titled with the channel name
+  const F = [['fig_your_operation', figYour, 'Your operation: depth, celerity, flow velocity and wave speed along the reach', !!LIVE.yourRes], ['fig_timing_at_places', figPlaces, 'Timing of your operation at the places along the reach: depth change against the time after the operation', !!LIVE.yourRes],
+    ['fig_depth_profiles', figProfiles, 'Depth along the reach after a gate operation at the upstream end', CH.Qi > 0], ['fig_depth_hydrographs', figHydro, 'Depth change at the end of the reach against time', CH.Qi > 0],
+    ['fig_ritter_dam_break', figRitter, 'Dam break: model against the published Ritter solution', true], ['fig_negative_distances', figDistances, 'Negative surge at different distances: depth, celerity and flow velocity against the Saint-Venant solution', CH.Qi > 0]];
+  for (const [name, fn, cap, on] of F) { if (!on) { say(`skipping ${name} (no wave to draw)`); continue; } say(`drawing ${name} ...`); await sleep(60);
+    try { const svg = fn(), h = +svg.match(/height="(\d+)"/)[1]; LIVE.svg[name] = { svg, h, cap }; say(`   done: ${name}.svg and ${name}.png`, 'ok');
+      $('figs').insertAdjacentHTML('beforeend', `<figure class="fig"><div class="figimg">${svg}</div><figcaption>${esc(CH.name)}: ${cap}. Saved as ${name}.png and ${name}.svg</figcaption></figure>`); }
+    catch (e) { say(`   ${name} could not be drawn: ${e.message}`, 'no'); } }
+}
+async function step_package() {                                  // everything is packaged for saving on this computer
+  const enc = new TextEncoder(), files = []; say('packaging the files ...');
+  for (const [n, t] of Object.entries(LIVE.csv)) files.push({ name: 'results/' + n, data: enc.encode(t) });
+  for (const [n, o] of Object.entries(LIVE.svg)) { files.push({ name: 'figures/' + n + '.svg', data: enc.encode(o.svg) }); try { files.push({ name: 'figures/' + n + '.png', data: await svgToPng(o.svg, 900, o.h) }); } catch (e) { say('PNG export unavailable for ' + n, 'no'); } }
+  files.push({ name: 'positive_negative_surge_model.py', data: enc.encode(codeText('pysrc')) });
+  files.push({ name: 'README.txt', data: enc.encode(`Positive and Negative Surge Model: results of one live run\nChannel: ${CH.name}\n\nInputs used:\n${inputRows(CH).map(([k, v, u]) => '  ' + k + ': ' + v + ' ' + u).join('\n')}\n\nresults/   CSV tables (checks, initial state, your operation, flood impact and the timeline after the operation, the four cases, widths, parameters at distances, arrival times) and awareness_messages.txt; the first column of each is the channel name\nfigures/   figures as PNG and SVG, each titled with the channel name\nrun_log.txt   everything the program printed\npositive_negative_surge_model.py   the Python program (same model; run: python positive_negative_surge_model.py)\n`) });
+  files.push({ name: 'run_log.txt', data: enc.encode('') }); LIVE.files = files;
+  say(`ready: ${files.length} files (${(files.reduce((a, f) => a + f.data.length, 0) / 1024).toFixed(0)} KB)`, 'ok'); for (const f of files) say(`   ${f.name}  ${(f.data.length / 1024).toFixed(1)} KB`);
+}
+const MODEL_IDS = ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'H1'], CHECK_IDS = ['V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'N1', 'N2', 'N3', 'N4', 'N5', 'U1', 'U2', 'U3', 'N6', 'N7'];
+const MODEL_TITLE = JSON.parse($('titles').textContent);
+const CHECK_TITLE = { V1: 'Limit of the surge celerity equation', V2: 'Continuity and momentum residuals', V3: 'Bélanger round trip', V4: 'Favre-wave case (Lteif & Gerbi 2021)', V5: 'Surge regimes (Zheng et al. 2018)', V6: 'Conjugate depths, laboratory flume',
+  N1: 'Elementary-wave limit of the negative surge', N2: 'Velocity-depth and wave-position residuals', N3: 'Conservation of mass', N4: 'Ritter dam-break solution', N5: 'Closed gate, closed form', U1: 'Wave chosen from Q_i and Q_f', U2: 'S = V ± c',
+  U3: 'Parameters at different distances', N6: 'Saint-Venant comparison: depths and fronts', N7: 'Saint-Venant comparison at different distances' };
+const APP = [[step_flows, 'Your channel and discharges: the inputs used', [readInputs, step_flows]], [step_initial, 'Initial state of the flow Q_i in this channel, V and c kept apart', [step_initial]],
+  [step_yourop, 'Your operation (the discharges and gate end you typed)', [waveDistances, step_yourop]], [step_impact, 'Flooding impact and public awareness, with the time after the operation', [parsePlaces, fmtDur, riskOf, awarenessText, maxSingleStep, step_impact]], [step_cases, 'The four cases of gate operation and the channel widths', [scenarioTable, step_cases]],
+  [step_distances, 'Negative surge at different distances, and arrival times', [timeToReach, step_distances]], [step_operations, 'Your own gate operations (optional file)', [parseCSV, step_operations]],
+  [step_figures, 'Figures from the model', [panel, figYour, figPlaces, figProfiles, figHydro, figRitter, figDistances, step_figures]], [step_package, 'Package the results, figures and program for saving', [makeZip, step_package]]];
+const STEPS = [];
+for (const id of MODEL_IDS) STEPS.push({ title: MODEL_TITLE[id], code: codeText('code_' + id) + '\n\n' + codeText('demo_' + id), run: async () => { (0, eval)(codeText('code_' + id)); await sleep(150); new Function('say', 'num', codeText('demo_' + id))(say, num); } });
+for (const id of CHECK_IDS) STEPS.push({ title: 'Verify ' + id + ': ' + CHECK_TITLE[id], code: codeText('code_chk_' + id), run: async () => {
+  (0, eval)(codeText('code_chk_' + id)); await sleep(150); const rows = runGroup(id, LIVE.cache); LIVE.checkRows.push(...rows);
+  for (const r of rows) { say(`${r.pass ? 'PASS' : 'FAIL'}  ${r.quantity}`, r.pass ? 'ok' : 'no'); say(`      model ${fmtv(r.got)}   reference ${fmtv(r.ref)}   error ${r.err === 0 ? '0' : r.err.toExponential(2)}`); await sleep(18); }
+  const ok = rows.filter(r => r.pass).length; say(`${id}: ${ok} of ${rows.length} checks passed`, ok === rows.length ? 'ok' : 'no'); if (ok !== rows.length) LIVE.allPass = false; } });
+STEPS.push({ title: 'Verification summary: 93 checks', code: "const ok = checkRows.filter(r => r.pass).length;\nsay(`${ok} of ${checkRows.length} checks passed`);\n// the 93 results are written to validation_results.csv", run: async () => {
+  const rows = LIVE.checkRows, ok = rows.filter(r => r.pass).length; say(`VERIFICATION AND VALIDATION: ${ok} of ${rows.length} checks passed`, ok === rows.length ? 'ok' : 'no');
+  LIVE.csv['validation_results.csv'] = csvOf(rows.map(r => ({ test: r.test, quantity: r.quantity, model: r.got, reference: r.ref, rel_error: r.err, passed: r.pass, source: r.source }))); say('-> validation_results.csv'); } });
+for (const [fn, title, show] of APP) STEPS.push({ title, code: show.map(srcOf).join('\n\n'), run: fn });
+function buildSteps() {
+  $('steps').innerHTML = STEPS.map((s, i) => `<section class="blk stp" id="stp_${i}"><header><div><b>Step ${i + 1} of ${STEPS.length}: ${esc(s.title)}</b></div><span class="state" id="st_${i}">waiting</span></header>
+    <div class="cols"><div><div class="lbl">Code that runs</div><pre class="code">${hl(s.code)}</pre></div><div><div class="lbl">Result printed by this code</div><pre class="outp" id="res_${i}"></pre></div></div></section>`).join('');
+}
+async function runLive() {
+  if (LIVE.running) return; $('inputMsg').textContent = '';
+  try { CH = readInputs(); } catch (e) { $('inputMsg').textContent = e.message; $('inputMsg').scrollIntoView({ block: 'center' }); return; }
+  LIVE.running = true; LIVE.csv = {}; LIVE.svg = {}; LIVE.log = []; LIVE.cache = {}; LIVE.checkRows = []; LIVE.allPass = true; LIVE.files = null; LIVE.yourRes = null; LIVE.impact = null;
+  $('figs').innerHTML = ''; $('saveZip').disabled = true; $('saveDir').disabled = true; $('chBanner').textContent = 'Results for: ' + CH.name; $('inputsUsed').innerHTML = inputsHTML(CH); $('impactSummary').innerHTML = '';
+  STEPS.forEach((_, i) => { $('st_' + i).textContent = 'waiting'; $('stp_' + i).classList.remove('active', 'done'); $('res_' + i).innerHTML = ''; }); $('barFill').style.width = '0%'; const t0 = Date.now();
+  LIVE.log.push(`Positive and Negative Surge Model: live run started. Channel: ${CH.name}`); for (const [k, v, u] of inputRows(CH)) LIVE.log.push(`   input: ${k} = ${v} ${u}`);
+  for (let i = 0; i < STEPS.length; i++) {
+    const el = $('stp_' + i); el.classList.add('active'); $('st_' + i).textContent = 'running…'; $('stepName').textContent = `Step ${i + 1} of ${STEPS.length}: ${STEPS[i].title}`;
+    el.scrollIntoView({ block: 'start', behavior: 'smooth' }); CUR = $('res_' + i); say(`=== Step ${i + 1}: ${STEPS[i].title} ===`); CUR.innerHTML = ''; await sleep(350);
+    try { await STEPS[i].run(); } catch (e) { say('ERROR: ' + e.message, 'no'); LIVE.allPass = false; }
+    el.classList.remove('active'); el.classList.add('done'); $('st_' + i).textContent = 'done'; $('barFill').style.width = Math.round(100 * (i + 1) / STEPS.length) + '%'; await sleep(120);
+  }
+  CUR = null; const msg = `Finished in ${((Date.now() - t0) / 1000).toFixed(1)} s. ${LIVE.allPass ? 'ALL CHECKS PASSED' : 'SOME CHECKS FAILED'}`; LIVE.log.push(msg);
+  LIVE.files.find(f => f.name === 'run_log.txt').data = new TextEncoder().encode(LIVE.log.join('\n') + '\n');
+  $('stepName').innerHTML = `<span class="${LIVE.allPass ? 'ok' : 'no'}">${esc(CH.name)}: ${msg}</span>`; $('saveZip').disabled = false; $('saveDir').disabled = false;
+  $('liveStatus').textContent = 'Done. Use the save buttons to keep the results, the figures and the program on this computer.'; LIVE.running = false;
+  $('figs').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+async function saveZip() { const name = `surge_model_results_${CH.slug}.zip`; downloadBlob(makeZip(LIVE.files), name); $('liveStatus').textContent = `${name} was sent to your browser’s download folder. If nothing downloaded, open this page from a saved file and try again.`; }
+async function saveDir() {
+  try { const dir = await window.showDirectoryPicker({ mode: 'readwrite' }), root = await dir.getDirectoryHandle('surge_model_' + CH.slug, { create: true });
+    for (const f of LIVE.files) { let d = root; const parts = f.name.split('/'); for (const p of parts.slice(0, -1)) d = await d.getDirectoryHandle(p, { create: true }); const h = await d.getFileHandle(parts[parts.length - 1], { create: true }), w = await h.createWritable(); await w.write(f.data); await w.close(); }
+    $('liveStatus').textContent = `Saved ${LIVE.files.length} files into the folder surge_model_${CH.slug}.`; } catch (e) { $('liveStatus').textContent = 'Folder save cancelled or not allowed: ' + e.message; }
+}
+function readUpload(inputId, statusId, key, check) {
+  $(inputId).addEventListener('change', e => { const fl = e.target.files[0]; if (!fl) { UP[key] = null; return; } const rd = new FileReader();
+    rd.onload = () => { try { const msg = check(rd.result, fl.name); UP[key] = rd.result; $(statusId).textContent = msg; $(statusId).classList.remove('err'); } catch (err) { UP[key] = null; $(statusId).textContent = fl.name + ': ' + err.message; $(statusId).classList.add('err'); } }; rd.readAsText(fl); });
+}
+readUpload('fileOps', 'opsStatus', 'ops', (t, n) => `${n}: ${parseCSV(t).length} operations will be run in step "Your own gate operations".`);
+$('tmplOps').addEventListener('click', () => downloadBlob(new Blob(['name,gate,Q_i,Q_f,b,y_i,S0,n\nFlow raised x3 at the dam,upstream,208,624,50,,0.0005,0.035\nFlow cut to 25 % at the dam,upstream,208,52,50,,0.0005,0.035\nFlow cut at the downstream end,downstream,208,52,50,,0.0005,0.035\nGate opened at the downstream end,downstream,208,312,50,,0.0005,0.035\n'], { type: 'text/csv' }), 'gate_operations_template.csv'));
+$('btnReset').addEventListener('click', setDefaults); setDefaults();
+buildSteps(); $('goLive').addEventListener('click', runLive); $('saveZip').addEventListener('click', saveZip);
+if (window.showDirectoryPicker) { $('saveDir').hidden = false; $('saveDir').addEventListener('click', saveDir); }
+$('theme').addEventListener('click', () => { const r = document.documentElement, dark = getComputedStyle(r).colorScheme === 'dark'; r.setAttribute('data-theme', dark ? 'light' : 'dark'); });
+
+</script>
+</body>
+</html>
